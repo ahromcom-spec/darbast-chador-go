@@ -190,6 +190,13 @@
       "when": 1795783823043,
       "tag": "0026_restrict_selected_security_access",
       "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1796505928860,
+      "tag": "0027_invoice_signature_flags",
+      "breakpoints": true
     }
   ]
 }

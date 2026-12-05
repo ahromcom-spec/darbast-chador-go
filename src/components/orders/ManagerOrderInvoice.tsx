@@ -252,7 +252,7 @@ export const ManagerOrderInvoice = ({ order, hidePrice = false, className }: Man
       // Fetch latest financial snapshot (avoid stale values in printed invoice)
       const { data: financialData } = await supabase
         .from('projects_v3')
-        .select('payment_amount, total_price, total_paid, billing_only')
+        .select('payment_amount, total_price, total_paid, billing_only, invoice_signed')
         .eq('id', order.id)
         .maybeSingle();
 
@@ -295,7 +295,7 @@ export const ManagerOrderInvoice = ({ order, hidePrice = false, className }: Man
     fetchData();
   }, [open, order.id, order.province_id, order.subcategory_id, order.customer_completion_date]);
 
-  const getInvoiceHTML = () => buildOrderInvoiceHtml({ ...order, ...resolveOrderCustomerIdentity(order, customerIdentity) } as any, {
+  const getInvoiceHTML = () => buildOrderInvoiceHtml({ ...order, ...resolveOrderCustomerIdentity(order, customerIdentity), invoice_signed: (freshFinancials as any)?.invoice_signed ?? (order as any).invoice_signed } as any, {
     media,
     mediaUrls,
     provinceName,

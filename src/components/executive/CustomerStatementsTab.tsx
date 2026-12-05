@@ -1,3 +1,4 @@
+import { InvoiceSignatureToggle } from '@/components/common/InvoiceSignatureToggle';
 import { useEffect, useState, useMemo, useRef } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -63,6 +64,7 @@ interface Statement {
   discount_note: string | null;
   /** بایگانی صورتحساب */
   is_archived: boolean;
+  is_signed: boolean;
   /** بایگانی عمیق صورتحساب */
   is_deep_archived: boolean;
   archived_at: string | null;
@@ -360,6 +362,7 @@ export function CustomerStatementsTab({ filter = 'all' }: CustomerStatementsTabP
           discount_amount: Number(s.discount_amount) || 0,
           discount_note: s.discount_note || null,
           is_archived: !!s.is_archived,
+          is_signed: !!s.is_signed,
           is_deep_archived: !!s.is_deep_archived,
           archived_at: s.archived_at || null,
 
@@ -703,6 +706,7 @@ export function CustomerStatementsTab({ filter = 'all' }: CustomerStatementsTabP
                             customerCode={g.customer_code}
                             globalDiscount={g.global_discount}
                             globalDiscountNote={g.global_discount_note}
+                            signed={g.statements.length > 0 && g.statements.every(s => s.is_signed)}
                             statements={g.statements.map(s => ({
                               statement_number: s.statement_number,
                               total_paid: s.total_paid_actual,
@@ -830,8 +834,10 @@ export function CustomerStatementsTab({ filter = 'all' }: CustomerStatementsTabP
                                         totalPaid={s.total_paid_actual}
                                         discountAmount={s.discount_amount}
                                         discountNote={s.discount_note}
+                                        signed={s.is_signed}
                                       />
                                     </div>
+                                    <InvoiceSignatureToggle kind="statement" id={s.id} signed={s.is_signed} onChange={() => load()} />
                                     <div onClick={(e) => e.stopPropagation()} className="inline-block">
                                       <PaymentSubmissionsReviewDialog
                                         statementId={s.id}

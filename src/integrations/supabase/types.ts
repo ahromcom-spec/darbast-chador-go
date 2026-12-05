@@ -1237,6 +1237,7 @@ export type Database = {
           is_archived: boolean
           is_deep_archived: boolean
           is_manual: boolean
+          is_signed: boolean
           statement_number: number
           status: string
           subcategory_id: string | null
@@ -1259,6 +1260,7 @@ export type Database = {
           is_archived?: boolean
           is_deep_archived?: boolean
           is_manual?: boolean
+          is_signed?: boolean
           statement_number: number
           status?: string
           subcategory_id?: string | null
@@ -1280,6 +1282,7 @@ export type Database = {
           is_archived?: boolean
           is_deep_archived?: boolean
           is_manual?: boolean
+          is_signed?: boolean
           statement_number?: number
           status?: string
           subcategory_id?: string | null
@@ -4257,6 +4260,7 @@ export type Database = {
           financial_confirmed_by: string | null
           hierarchy_project_id: string | null
           id: string
+          invoice_signed: boolean
           is_archived: boolean | null
           is_deep_archived: boolean | null
           is_renewal: boolean | null
@@ -4326,6 +4330,7 @@ export type Database = {
           financial_confirmed_by?: string | null
           hierarchy_project_id?: string | null
           id?: string
+          invoice_signed?: boolean
           is_archived?: boolean | null
           is_deep_archived?: boolean | null
           is_renewal?: boolean | null
@@ -4394,6 +4399,7 @@ export type Database = {
           financial_confirmed_by?: string | null
           hierarchy_project_id?: string | null
           id?: string
+          invoice_signed?: boolean
           is_archived?: boolean | null
           is_deep_archived?: boolean | null
           is_renewal?: boolean | null
@@ -7167,6 +7173,7 @@ export type Database = {
           financial_confirmed_by: string | null
           hierarchy_project_id: string | null
           id: string
+          invoice_signed: boolean
           is_archived: boolean | null
           is_deep_archived: boolean | null
           is_renewal: boolean | null
@@ -7364,6 +7371,7 @@ export type Database = {
           financial_confirmed_by: string | null
           hierarchy_project_id: string | null
           id: string
+          invoice_signed: boolean
           is_archived: boolean | null
           is_deep_archived: boolean | null
           is_renewal: boolean | null
@@ -7713,6 +7721,10 @@ export type Database = {
           _user_id: string
         }
         Returns: string
+      }
+      set_invoice_signature: {
+        Args: { _id: string; _kind: string; _signed: boolean }
+        Returns: undefined
       }
       set_order_collaborator_sms: {
         Args: { _collaborator_id: string; _enabled: boolean }

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { contractorSignatureHtml } from '@/lib/invoiceSignature';
 import { fetchBillingCharges } from '@/lib/orderChargeBilling';
 import { describeRowPeriod, type RowPeriod } from '@/lib/statementRowPeriod';
 import { Button } from '@/components/ui/button';
@@ -52,6 +53,8 @@ export interface StatementInvoiceOrder {
 }
 
 interface Props {
+  /** مهر و امضای اهرم روی صورتحساب */
+  signed?: boolean;
   statementNumber: number;
   statementStatus: 'open' | 'closed';
   closedAt?: string | null;
@@ -320,7 +323,7 @@ export const StatementInvoiceDialog = (props: Props) => {
         </div>
         <div class="signature-box">
           <div class="signature-label">امضای پیمانکار:</div>
-          <div class="signature-line"></div>
+          ${contractorSignatureHtml(!!props.signed)}
         </div>
       </div>
 

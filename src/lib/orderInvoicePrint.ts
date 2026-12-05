@@ -8,6 +8,8 @@ import { formatPersianDate, formatPersianDateTime } from '@/lib/dateUtils';
 import { parseOrderNotes } from '@/components/orders/OrderDetailsView';
 import { isScaffoldingNoMaterials } from '@/lib/scaffoldingSubtype';
 
+import { contractorSignatureHtml } from '@/lib/invoiceSignature';
+
 export function escapeHtml(value: unknown): string {
   if (value === null || value === undefined) return '';
   return String(value)
@@ -1266,7 +1268,7 @@ export function buildOrderInvoiceHtml(
           </div>
           <div class="signature-box">
             <div class="signature-label">امضای پیمانکار:</div>
-            <div class="signature-line"></div>
+            ${contractorSignatureHtml(!!(order as any).invoice_signed)}
           </div>
         </div>
 

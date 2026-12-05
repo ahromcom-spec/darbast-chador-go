@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { contractorSignatureHtml } from '@/lib/invoiceSignature';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Printer, Download, Share2, FileStack, ZoomIn, ZoomOut } from 'lucide-react';
@@ -64,6 +65,8 @@ export interface AllStatementsItem {
 }
 
 interface Props {
+  /** مهر و امضای اهرم روی صورتحساب */
+  signed?: boolean;
   customerName: string | null;
   customerPhone: string | null;
   customerCode?: string | null;
@@ -337,7 +340,7 @@ export const AllStatementsInvoiceDialog = (props: Props) => {
         </div>
         <div class="signature-box">
           <div class="signature-label">امضای پیمانکار:</div>
-          <div class="signature-line"></div>
+          ${contractorSignatureHtml(!!props.signed)}
         </div>
       </div>
 

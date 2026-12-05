@@ -1,3 +1,4 @@
+import { InvoiceSignatureToggle } from '@/components/common/InvoiceSignatureToggle';
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
@@ -1389,6 +1390,7 @@ export const EditableOrderDetails = ({ order, onUpdate, hidePrice = false, hideD
       {/* Edit Toggle Button & Print */}
       <div className="flex justify-end gap-2 flex-wrap">
         <ManagerOrderInvoice order={order} hidePrice={hidePrice} />
+        {!hidePrice && <InvoiceSignatureToggle kind="order" id={order.id} signed={!!(order as any).invoice_signed} onChange={() => onUpdate?.()} />}
         {!hidePrice && <SeparateOrderChargesDialog orderId={order.id} orderCode={order.code} onSuccess={onUpdate} />}
 
         <InvoiceEmployerOverrideDialog
