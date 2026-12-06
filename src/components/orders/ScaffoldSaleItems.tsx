@@ -4,8 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { parseLocalizedNumber } from '@/lib/numberParsing';
-import { SCAFFOLD_SALE_ITEMS } from '@/lib/scaffoldSaleLabels';
+import { SCAFFOLD_SALE_ITEMS, DEFAULT_SALE_QTY, saleQty } from '@/lib/scaffoldSaleLabels';
 import { Trash2 } from 'lucide-react';
 
 export const isScaffoldSaleSub = (name?: string) => /فروش\s*اجناس\s*داربست/.test(name || '');
@@ -41,7 +40,7 @@ export function ScaffoldSaleItems({ subcategoryId, onChange }: { subcategoryId: 
 
   const result = useMemo<SaleResult>(() => {
     const lines = rows.map(r => {
-      const qty = Number(parseLocalizedNumber(r.qty || '0')) || 0;
+      const qty = saleQty(r.qty);
       const up = price(r.k);
       return { label: SCAFFOLD_SALE_ITEMS.find(i => i.k === r.k)!.l, qty, unit_price: up, amount: qty * up };
     }).filter(l => l.qty > 0);
@@ -69,7 +68,7 @@ export function ScaffoldSaleItems({ subcategoryId, onChange }: { subcategoryId: 
       {available.length > 0 && (
         <div className="space-y-1">
           <Label>افزودن جنس</Label>
-          <Select value="" dir="rtl" onValueChange={k => setRows(p => [...p, { k, qty: '1' }])}>
+          <Select value="" dir="rtl" onValueChange={k => setRows(p => [...p, { k, qty: DEFAULT_SALE_QTY }])}>
             <SelectTrigger><SelectValue placeholder="یک جنس انتخاب کنید" /></SelectTrigger>
             <SelectContent>
               {available.map(i => (
@@ -85,7 +84,7 @@ export function ScaffoldSaleItems({ subcategoryId, onChange }: { subcategoryId: 
       {rows.map(r => {
         const item = SCAFFOLD_SALE_ITEMS.find(i => i.k === r.k)!;
         const up = price(r.k);
-        const qty = Number(parseLocalizedNumber(r.qty || '0')) || 0;
+        const qty = saleQty(r.qty);
         return (
           <div key={r.k} className="flex flex-wrap items-center justify-between gap-3 rounded-md border p-3">
             <div className="flex-1 min-w-[160px]">

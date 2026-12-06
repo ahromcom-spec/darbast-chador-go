@@ -1,6 +1,8 @@
 // Persian-first names for the goods sold through «فروش اجناس داربست».
 // Digits are Persian so a left-to-right dropdown can never pull the number away
 // from its unit word: «۶ متری» stays one readable unit.
+import { parseLocalizedNumber } from '@/lib/numberParsing';
+
 export const SCAFFOLD_SALE_ITEMS: { k: string; l: string }[] = [
   { k: 'pipe6', l: '۶ متری' },
   { k: 'pipe5', l: '۵ متری' },
@@ -21,3 +23,11 @@ export const SCAFFOLD_SALE_KEYS = [
   'pipe6', 'pipe5', 'pipe4', 'pipe3', 'pipe2', 'pipe1',
   'mold1', 'mold70', 'mold50', 'mold30', 'clamp', 'coupler',
 ] as const;
+
+// A freshly added goods row always starts at zero: the customer decides how many
+// of each item they actually want, and an untouched row bills nothing.
+export const DEFAULT_SALE_QTY = '0';
+
+// Quantity text may arrive in Persian or English digits, so it is parsed the same
+// way everywhere and anything unreadable counts as zero.
+export const saleQty = (raw?: string) => Number(parseLocalizedNumber(raw || '0')) || 0;
