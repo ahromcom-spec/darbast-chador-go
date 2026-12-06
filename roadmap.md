@@ -48,4 +48,4 @@
 
 - [x] All shared Select, searchable Command, DropdownMenu and native selectors use RTL/Persian display digits; browser checks of real shared components confirm selection values stay unchanged and both Persian/English digit searches match. Full individual screens were not exercised.
 
-- [ ] Sales invoice: goods rows with saved quantities/unit prices, no rental dates; check real order 1000591 and price-hidden output.
+- [x] Sales invoice: saved goods/quantity/unit-price rows without rental dates, dedicated title; shared renderer checked in browser using order 1000591 line data, price-hidden sales and rental regression pass; 2 price-data tests pass. Real order dialog was inaccessible to the current account; print/PDF buttons not separately exercised.
