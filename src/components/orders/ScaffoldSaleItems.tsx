@@ -5,14 +5,8 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { parseLocalizedNumber } from '@/lib/numberParsing';
+import { SCAFFOLD_SALE_ITEMS } from '@/lib/scaffoldSaleLabels';
 import { Trash2 } from 'lucide-react';
-
-export const SCAFFOLD_SALE_ITEMS: { k: string; l: string }[] = [
-  { k: 'pipe6', l: '6 متری' }, { k: 'pipe5', l: '5 متری' }, { k: 'pipe4', l: '4 متری' },
-  { k: 'pipe3', l: '3 متری' }, { k: 'pipe2', l: '2 متری' }, { k: 'pipe1', l: '1 متری' },
-  { k: 'mold1', l: 'قالب یک متری' }, { k: 'mold70', l: 'قالب 70 سانتی' }, { k: 'mold50', l: 'قالب 50 سانتی' },
-  { k: 'mold30', l: 'قالب 30 سانتی' }, { k: 'clamp', l: 'بست چهارپیچ داربست' }, { k: 'coupler', l: 'رابط داربست' },
-];
 
 export const isScaffoldSaleSub = (name?: string) => /فروش\s*اجناس\s*داربست/.test(name || '');
 
@@ -75,12 +69,12 @@ export function ScaffoldSaleItems({ subcategoryId, onChange }: { subcategoryId: 
       {available.length > 0 && (
         <div className="space-y-1">
           <Label>افزودن جنس</Label>
-          <Select value="" onValueChange={k => setRows(p => [...p, { k, qty: '1' }])}>
+          <Select value="" dir="rtl" onValueChange={k => setRows(p => [...p, { k, qty: '1' }])}>
             <SelectTrigger><SelectValue placeholder="یک جنس انتخاب کنید" /></SelectTrigger>
             <SelectContent>
               {available.map(i => (
                 <SelectItem key={i.k} value={i.k}>
-                  {i.l} — {price(i.k) > 0 ? `${fa(price(i.k))} تومان` : 'قیمت کارشناسی'}
+                  <span dir="rtl" className="[unicode-bidi:isolate]">{i.l}</span> — {price(i.k) > 0 ? `${fa(price(i.k))} تومان` : 'قیمت کارشناسی'}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -95,7 +89,7 @@ export function ScaffoldSaleItems({ subcategoryId, onChange }: { subcategoryId: 
         return (
           <div key={r.k} className="flex flex-wrap items-center justify-between gap-3 rounded-md border p-3">
             <div className="flex-1 min-w-[160px]">
-              <div className="text-sm font-medium">{item.l}</div>
+              <div className="text-sm font-medium"><span dir="rtl" className="[unicode-bidi:isolate]">{item.l}</span></div>
               <div className="text-xs text-muted-foreground mt-0.5">
                 هر عدد: {up > 0 ? `${fa(up)} تومان` : 'قیمت کارشناسی'}{up > 0 && qty > 0 && ` — جمع: ${fa(up * qty)} تومان`}
               </div>
