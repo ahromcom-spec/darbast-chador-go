@@ -4,14 +4,16 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
+import { Checkbox } from '@/components/ui/checkbox';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
-import { Calculator, Plus, Trash2, CalendarDays, Image as ImageIcon, Loader2, Save, MapPin, Edit } from 'lucide-react';
+import { Calculator, Plus, Trash2, CalendarDays, Image as ImageIcon, Loader2, Save, MapPin, Edit, Ruler } from 'lucide-react';
 import { PersianDatePicker } from '@/components/ui/persian-date-picker';
 import { OrderMediaSection } from './OrderMediaSection';
 import { parseOrderNotes } from './OrderDetailsView';
 import { LocationMapModal } from '@/components/locations/LocationMapModal';
 import { Select, SelectContent, SelectItem as SelectOption, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { parseLocalizedNumber } from '@/lib/numberParsing';
 
 const EXPERT_RENTAL_ITEMS: Record<string, { label: string }> = {
   cross_screw: { label: 'پیچ تنظیم صلیبی یک متری' },
@@ -22,6 +24,14 @@ interface Dimension {
   length: string;
   width: string;
   height: string;
+}
+
+interface ScaffoldGroup {
+  label: string;
+  dimensions: Dimension[];
+  unitCount: string;
+  description: string;
+  orig?: any;
 }
 
 interface ExpertPricingEditDialogProps {
@@ -66,6 +76,10 @@ export const ExpertPricingEditDialog = ({
   const [selectedItem2, setSelectedItem2] = useState('');
   const [quantity2, setQuantity2] = useState('');
 
+  // Multi-scaffold mode state
+  const [multiOrderMode, setMultiOrderMode] = useState(false);
+  const [scaffoldGroups, setScaffoldGroups] = useState<ScaffoldGroup[]>([]);
+
   // Address editing state (single field)
   const [address, setAddress] = useState('');
   const [locationLat, setLocationLat] = useState<number | null>(null);
@@ -109,17 +123,62 @@ export const ExpertPricingEditDialog = ({
       }
 
       // Parse existing dimensions
-      if (parsedNotes.dimensions && Array.isArray(parsedNotes.dimensions) && parsedNotes.dimensions.length > 0) {
-        setDimensions(parsedNotes.dimensions.map((d: any) => ({
-          length: d.length?.toString() || '',
-          width: d.width?.toString() || '',
-          height: d.height?.toString() || ''
-        })));
+      const initialDims: Dimension[] =
+        parsedNotes.dimensions && Array.isArray(parsedNotes.dimensions) && parsedNotes.dimensions.length > 0
+          ? parsedNotes.dimensions.map((d: any) => ({
+              length: d.length?.toString() || '',
+              width: d.width?.toString() || '',
+              height: d.height?.toString() || ''
+            }))
+          : [{ length: '', width: '', height: '' }];
+      setDimensions(initialDims);
+
+      // Parse existing multi-scaffold state
+      if (parsedNotes.is_multi_scaffold && Array.isArray(parsedNotes.scaffolds) && parsedNotes.scaffolds.length > 0) {
+        setMultiOrderMode(true);
+        setScaffoldGroups(
+          parsedNotes.scaffolds.map((s: any, idx: number) => ({
+            label: s.label || `داربست ${idx + 1}`,
+            dimensions:
+              Array.isArray(s.dimensions) && s.dimensions.length > 0
+                ? s.dimensions.map((d: any) => ({
+                    length: d.length?.toString() || '',
+                    width: d.width?.toString() || '',
+                    height: d.height?.toString() || '',
+                  }))
+                : [{ length: '', width: '', height: '' }],
+            unitCount: s.unit_count ? String(s.unit_count) : '',
+            description: s.description || '',
+            orig: s,
+          }))
+        );
       } else {
-        setDimensions([{ length: '', width: '', height: '' }]);
+        setMultiOrderMode(false);
+        setScaffoldGroups([]);
       }
     }
   }, [open]);
+
+  const handleToggleMultiOrderMode = (checked: boolean) => {
+    setMultiOrderMode(checked);
+    if (checked) {
+      if (scaffoldGroups.length === 0) {
+        const firstDims = dimensions.length > 0 ? dimensions.map(d => ({ ...d })) : [{ length: '', width: '', height: '' }];
+        setScaffoldGroups([
+          { label: 'داربست 1', dimensions: firstDims, unitCount, description: '' },
+          { label: 'داربست 2', dimensions: [{ length: '', width: '', height: '' }], unitCount: '', description: '' },
+        ]);
+      }
+    } else if (scaffoldGroups.length > 0) {
+      const first = scaffoldGroups[0];
+      if (first?.dimensions?.length) {
+        setDimensions(first.dimensions.map(d => ({ ...d })));
+      }
+      if (first?.unitCount) {
+        setUnitCount(first.unitCount);
+      }
+    }
+  };
 
   const addDimension = () => {
     setDimensions([...dimensions, { length: '', width: '', height: '' }]);
@@ -202,7 +261,30 @@ export const ExpertPricingEditDialog = ({
         updatedNotes.quantity = selectedItem1 ? parseInt(quantity1) || null : null;
         updatedNotes.item_type_2 = selectedItem2 ? EXPERT_RENTAL_ITEMS[selectedItem2]?.label : null;
         updatedNotes.quantity_2 = selectedItem2 ? parseInt(quantity2) || null : null;
+      } else if (multiOrderMode) {
+        const allDims = scaffoldGroups.flatMap(g => g.dimensions.filter(d => d.length || d.width || d.height));
+        const multiHasWidth = allDims.some(d => (parseFloat(d.width) || 0) > 0);
+        const multiTotalArea = allDims.reduce((sum, d) => {
+          const l = parseFloat(d.length) || 0;
+          const w = parseFloat(d.width) || 0;
+          const h = parseFloat(d.height) || 0;
+          if (l > 0 && h > 0) return sum + (multiHasWidth ? l * (w || 1) * h : l * h);
+          return sum;
+        }, 0);
+        updatedNotes.is_multi_scaffold = true;
+        updatedNotes.dimensions = allDims.length > 0 ? allDims : [{ length: '0', width: '0', height: '0' }];
+        updatedNotes.total_area = multiTotalArea;
+        updatedNotes.unit_count = null;
+        updatedNotes.scaffolds = scaffoldGroups.map((g, i) => ({
+          ...(g.orig || {}),
+          label: g.label || `داربست ${i + 1}`,
+          dimensions: g.dimensions.filter(d => d.length || d.width || d.height),
+          unit_count: parseLocalizedNumber(g.unitCount) || null,
+          description: g.description || '',
+        }));
       } else {
+        updatedNotes.is_multi_scaffold = false;
+        updatedNotes.scaffolds = null;
         updatedNotes.dimensions = dimensions.filter(d => d.length || d.width || d.height);
         updatedNotes.total_area = totalArea;
         updatedNotes.unit_count = unitCount ? parseInt(unitCount) || 0 : 0;
@@ -293,6 +375,27 @@ export const ExpertPricingEditDialog = ({
               </span>
             </p>
           </div>
+
+          {/* Multi-scaffold toggle (for scaffolding with/without materials) */}
+          {!isRentalOrder && (
+            <div className="p-4 border-2 border-primary/30 rounded-lg bg-primary/5">
+              <label className="flex items-start gap-3 cursor-pointer select-none">
+                <Checkbox
+                  id="expert-edit-multi-order-mode"
+                  checked={multiOrderMode}
+                  onCheckedChange={(c) => handleToggleMultiOrderMode(!!c)}
+                  disabled={saving}
+                  className="mt-1"
+                />
+                <div className="flex-1 text-right">
+                  <div className="font-semibold text-sm">درخواست چند داربست همزمان در یک مکان</div>
+                  <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
+                    اگر در یک آدرس بیش از یک داربست نیاز دارید این گزینه را فعال کنید. هزینه حمل و نقل فقط یک‌بار محاسبه و به‌صورت مساوی بین داربست‌ها تقسیم می‌شود.
+                  </p>
+                </div>
+              </label>
+            </div>
+          )}
 
           {/* Address Editing */}
           <div className="space-y-3 p-4 border rounded-lg bg-background">
@@ -408,6 +511,167 @@ export const ExpertPricingEditDialog = ({
                   </div>
                 </div>
               </div>
+            </div>
+          ) : multiOrderMode ? (
+            <div className="space-y-4">
+              {scaffoldGroups.map((group, gIdx) => (
+                <div key={gIdx} className="p-3 border-2 border-primary/30 rounded-lg space-y-3 bg-muted/20">
+                  <div className="flex items-center justify-between gap-2">
+                    <Input
+                      value={group.label}
+                      onChange={(e) => {
+                        const next = [...scaffoldGroups];
+                        next[gIdx] = { ...next[gIdx], label: e.target.value };
+                        setScaffoldGroups(next);
+                      }}
+                      placeholder={`داربست ${gIdx + 1}`}
+                      className="max-w-[200px] font-semibold"
+                    />
+                    {scaffoldGroups.length > 1 && (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        className="h-7 w-7 text-destructive hover:text-destructive hover:bg-destructive/10"
+                        onClick={() => setScaffoldGroups(prev => prev.filter((_, i) => i !== gIdx))}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    )}
+                  </div>
+
+                  <div className="flex items-center justify-between">
+                    <Label className="flex items-center gap-2 text-sm">
+                      <Ruler className="h-4 w-4" />
+                      ابعاد داربست
+                    </Label>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => {
+                        const next = [...scaffoldGroups];
+                        next[gIdx] = {
+                          ...next[gIdx],
+                          dimensions: [...next[gIdx].dimensions, { length: '', width: '', height: '' }],
+                        };
+                        setScaffoldGroups(next);
+                      }}
+                    >
+                      <Plus className="h-3.5 w-3.5 ml-1" />
+                      افزودن ابعاد
+                    </Button>
+                  </div>
+
+                  {group.dimensions.map((dim, dIdx) => (
+                    <div key={dIdx} className="flex gap-2 items-center">
+                      <Input
+                        type="number"
+                        placeholder="طول"
+                        value={dim.length}
+                        onChange={(e) => {
+                          const next = [...scaffoldGroups];
+                          const dims = [...next[gIdx].dimensions];
+                          dims[dIdx] = { ...dims[dIdx], length: e.target.value };
+                          next[gIdx] = { ...next[gIdx], dimensions: dims };
+                          setScaffoldGroups(next);
+                        }}
+                      />
+                      <Input
+                        type="number"
+                        placeholder="عرض"
+                        value={dim.width}
+                        onChange={(e) => {
+                          const next = [...scaffoldGroups];
+                          const dims = [...next[gIdx].dimensions];
+                          dims[dIdx] = { ...dims[dIdx], width: e.target.value };
+                          next[gIdx] = { ...next[gIdx], dimensions: dims };
+                          setScaffoldGroups(next);
+                        }}
+                      />
+                      <Input
+                        type="number"
+                        placeholder="ارتفاع"
+                        value={dim.height}
+                        onChange={(e) => {
+                          const next = [...scaffoldGroups];
+                          const dims = [...next[gIdx].dimensions];
+                          dims[dIdx] = { ...dims[dIdx], height: e.target.value };
+                          next[gIdx] = { ...next[gIdx], dimensions: dims };
+                          setScaffoldGroups(next);
+                        }}
+                      />
+                      {group.dimensions.length > 1 && (
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          className="text-destructive hover:text-destructive"
+                          onClick={() => {
+                            const next = [...scaffoldGroups];
+                            next[gIdx] = {
+                              ...next[gIdx],
+                              dimensions: next[gIdx].dimensions.filter((_, i) => i !== dIdx),
+                            };
+                            setScaffoldGroups(next);
+                          }}
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      )}
+                    </div>
+                  ))}
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <div>
+                      <Label className="text-xs text-muted-foreground">تعداد (اختیاری)</Label>
+                      <Input
+                        type="number"
+                        min="0"
+                        value={group.unitCount}
+                        onChange={(e) => {
+                          const next = [...scaffoldGroups];
+                          next[gIdx] = { ...next[gIdx], unitCount: e.target.value };
+                          setScaffoldGroups(next);
+                        }}
+                        placeholder="مثلا: ۲ عدد"
+                      />
+                    </div>
+                    <div>
+                      <Label className="text-xs text-muted-foreground">توضیحات این داربست (اختیاری)</Label>
+                      <Input
+                        value={group.description}
+                        onChange={(e) => {
+                          const next = [...scaffoldGroups];
+                          next[gIdx] = { ...next[gIdx], description: e.target.value };
+                          setScaffoldGroups(next);
+                        }}
+                        placeholder="توضیح مختصر..."
+                      />
+                    </div>
+                  </div>
+                </div>
+              ))}
+
+              <Button
+                type="button"
+                variant="outline"
+                className="w-full border-dashed border-2 border-primary/40"
+                onClick={() =>
+                  setScaffoldGroups(prev => [
+                    ...prev,
+                    {
+                      label: `داربست ${prev.length + 1}`,
+                      dimensions: [{ length: '', width: '', height: '' }],
+                      unitCount: '',
+                      description: '',
+                    },
+                  ])
+                }
+              >
+                <Plus className="h-4 w-4 ml-1" />
+                افزودن داربست جدید
+              </Button>
             </div>
           ) : (
             <div className="space-y-3">

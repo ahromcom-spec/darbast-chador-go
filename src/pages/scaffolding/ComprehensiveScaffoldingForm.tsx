@@ -2104,6 +2104,32 @@ export default function ComprehensiveScaffoldingForm({
         </Card>
       )}
 
+      {editOrderId && (
+        <Card className="shadow-xl bg-card/95 backdrop-blur-md border-2 border-primary/30">
+          <CardContent className="pt-5">
+            <label className="flex items-start gap-3 cursor-pointer select-none">
+              <Checkbox
+                id="multi-order-mode-edit"
+                checked={multiOrderMode}
+                onCheckedChange={(c) => {
+                  const next = !!c;
+                  setMultiOrderMode(next);
+                  if (!next) setSavedScaffolds([]);
+                }}
+                disabled={loading}
+                className="mt-1"
+              />
+              <div className="flex-1 text-right">
+                <div className="font-semibold text-sm">درخواست چند داربست همزمان در یک مکان</div>
+                <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
+                  اگر در یک آدرس بیش از یک داربست نیاز دارید این گزینه را فعال کنید. هزینه حمل و نقل فقط یک‌بار محاسبه و به‌صورت مساوی بین داربست‌ها تقسیم می‌شود.
+                </p>
+              </div>
+            </label>
+          </CardContent>
+        </Card>
+      )}
+
       {/* لیست داربست‌های افزوده‌شده و خلاصه قیمت چندتایی — با فاصله بیش از حد، قیمت مخفی می‌ماند */}
       {multiOrderMode && !vehicleDistanceTooFar && (savedScaffolds.length > 0 || !!editingScaffold) && (() => {
         const summary = computeMultiSummary();
