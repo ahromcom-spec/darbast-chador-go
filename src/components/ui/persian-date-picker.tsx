@@ -1,3 +1,4 @@
+import { NativeSelect } from '@/components/ui/native-select';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -177,7 +178,7 @@ export function PersianDatePicker({
           <div className="border-t p-3 space-y-2">
             <div className="text-sm font-medium text-center mb-2">انتخاب ساعت</div>
             <div className="flex items-center justify-center gap-2" dir="ltr">
-              <select
+              <NativeSelect
                 value={time.hour}
                 onChange={(e) => handleTimeChange('hour', e.target.value)}
                 className="w-16 px-2 py-1 border rounded text-center"
@@ -187,9 +188,9 @@ export function PersianDatePicker({
                     {i.toString().padStart(2, '0')}
                   </option>
                 ))}
-              </select>
+              </NativeSelect>
               <span className="font-bold">:</span>
-              <select
+              <NativeSelect
                 value={time.minute}
                 onChange={(e) => handleTimeChange('minute', e.target.value)}
                 className="w-16 px-2 py-1 border rounded text-center"
@@ -199,7 +200,7 @@ export function PersianDatePicker({
                     {i.toString().padStart(2, '0')}
                   </option>
                 ))}
-              </select>
+              </NativeSelect>
             </div>
           </div>
         )}

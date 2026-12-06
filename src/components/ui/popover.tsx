@@ -25,6 +25,7 @@ const PopoverContent = React.forwardRef<
         className,
       )}
       {...props}
+      dir="rtl"
     />
   </PopoverPrimitive.Portal>
 ));

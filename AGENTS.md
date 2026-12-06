@@ -32,3 +32,5 @@
 - Render the Ahrom stamp/signature only through `src/lib/invoiceSignature` driven by `projects_v3.invoice_signed` / `customer_statements.is_signed`, toggled via manager-only `set_invoice_signature` RPC, so print, preview and PDF always agree.
 - Paginate invoices and statements only through `paginateInvoiceHtml` (header, `.repeat-summary`, signatures and page counter repeated per A4 page, tables split by row) for preview, print and PDF so every page is self-contained.
 - Give portaled Radix overlays (Select/Popover/Menu content) an explicit `dir="rtl"` and keep number+unit text inside one `dir="rtl"` isolated span: Radix `useDirection` falls back to `ltr`, never `document.dir`, so a Latin digit in a floating list separates from its Persian unit word.
+
+- Localize dropdown display text through `persianDropdownText` in shared Select, Command, DropdownMenu and NativeSelect; force RTL roots/content and retain option values/IDs unchanged so formatting never changes pricing or selections. Use NativeSelect instead of raw select elements.

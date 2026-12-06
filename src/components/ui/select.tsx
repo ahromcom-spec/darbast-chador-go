@@ -3,12 +3,23 @@ import * as SelectPrimitive from "@radix-ui/react-select";
 import { Check, ChevronDown, ChevronUp } from "lucide-react";
 
 import { cn } from "@/lib/utils";
+import { persianDropdownText } from "@/lib/persianDropdownText";
 
-const Select = SelectPrimitive.Root;
+const Select = (props: React.ComponentProps<typeof SelectPrimitive.Root>) => (
+  <SelectPrimitive.Root {...props} dir="rtl" />
+);
 
 const SelectGroup = SelectPrimitive.Group;
 
-const SelectValue = SelectPrimitive.Value;
+const SelectValue = React.forwardRef<
+  React.ElementRef<typeof SelectPrimitive.Value>,
+  React.ComponentPropsWithoutRef<typeof SelectPrimitive.Value>
+>(({ children, placeholder, ...props }, ref) => (
+  <SelectPrimitive.Value {...props} ref={ref} placeholder={persianDropdownText(placeholder)}>
+    {persianDropdownText(children)}
+  </SelectPrimitive.Value>
+));
+SelectValue.displayName = SelectPrimitive.Value.displayName;
 
 const SelectTrigger = React.forwardRef<
   React.ElementRef<typeof SelectPrimitive.Trigger>,
@@ -22,7 +33,7 @@ const SelectTrigger = React.forwardRef<
     )}
     {...props}
   >
-    {children}
+    {persianDropdownText(children)}
     <SelectPrimitive.Icon asChild>
       <ChevronDown className="h-4 w-4 opacity-50" />
     </SelectPrimitive.Icon>
@@ -77,6 +88,7 @@ const SelectContent = React.forwardRef<
       position={position}
       style={{ zoom: 'var(--app-zoom, 1)', WebkitOverflowScrolling: 'touch', ...style } as React.CSSProperties}
       {...props}
+      dir="rtl"
     >
       <SelectScrollUpButton />
       <SelectPrimitive.Viewport
@@ -120,7 +132,7 @@ const SelectItem = React.forwardRef<
       </SelectPrimitive.ItemIndicator>
     </span>
 
-    <SelectPrimitive.ItemText>{children}</SelectPrimitive.ItemText>
+    <SelectPrimitive.ItemText dir="rtl" style={{ unicodeBidi: 'isolate' }}>{persianDropdownText(children)}</SelectPrimitive.ItemText>
   </SelectPrimitive.Item>
 ));
 SelectItem.displayName = SelectPrimitive.Item.displayName;

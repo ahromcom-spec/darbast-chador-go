@@ -45,3 +45,5 @@
 
 - [x] «پروژه‌های مشتریان» tab in the orders module: search, customer → address → project hierarchy, transfer or add collaborator for a whole address, a single project or selected projects. 5 rule tests pass; tab, selection and both dialogs verified as site manager; bulk transfer verified on real orders inside a rolled-back test (3 orders → 1 address, 2 projects) and refused for non-managers.
 - [ ] Verify a real collaborator invite from the new tab — avoided sending a live invite/SMS.
+
+- [x] All shared Select, searchable Command, DropdownMenu and native selectors use RTL/Persian display digits; browser checks of real shared components confirm selection values stay unchanged and both Persian/English digit searches match. Full individual screens were not exercised.

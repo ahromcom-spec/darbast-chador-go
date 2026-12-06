@@ -1,3 +1,4 @@
+import { NativeSelect } from '@/components/ui/native-select';
 import { useEffect, useMemo, useState } from 'react';
 import { MapContainer, Marker, TileLayer, useMapEvents } from 'react-leaflet';
 import L from 'leaflet';
@@ -303,9 +304,9 @@ export const OrderDraftCard = ({ draft }: Props) => {
           </div>
         )}
         {selectedService && selectedService.subcategories.length > 0 && (
-          <select value={subcategoryId || ''} onChange={(e) => selectSubcategory(e.target.value)} className="h-8 text-xs w-full rounded-md border border-input bg-background px-2">
+          <NativeSelect value={subcategoryId || ''} onChange={(e) => selectSubcategory(e.target.value)} className="h-8 text-xs w-full rounded-md border border-input bg-background px-2">
             {selectedService.subcategories.map((sub) => <option key={sub.id} value={sub.id}>{sub.name}</option>)}
-          </select>
+          </NativeSelect>
         )}
         <Input value={serviceLabel} onChange={(e) => setServiceLabel(e.target.value)} className="h-8 text-sm" compactFocus />
       </div>

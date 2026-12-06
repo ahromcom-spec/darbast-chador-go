@@ -1,3 +1,4 @@
+import { NativeSelect } from '@/components/ui/native-select';
 import { useEffect, useState } from 'react';
 import { Clock, AlarmClockOff } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -42,7 +43,7 @@ function TimePicker24({
     'h-9 rounded-md border border-input bg-background px-2 text-sm disabled:opacity-50';
   return (
     <div className="flex items-center gap-1" dir="ltr">
-      <select
+      <NativeSelect
         id={`${idPrefix}-hour`}
         className={base}
         disabled={disabled}
@@ -52,9 +53,9 @@ function TimePicker24({
         {HOURS.map((hh) => (
           <option key={hh} value={hh}>{hh}</option>
         ))}
-      </select>
+      </NativeSelect>
       <span className="text-muted-foreground">:</span>
-      <select
+      <NativeSelect
         id={`${idPrefix}-minute`}
         className={base}
         disabled={disabled}
@@ -64,7 +65,7 @@ function TimePicker24({
         {MINUTES.map((mm) => (
           <option key={mm} value={mm}>{mm}</option>
         ))}
-      </select>
+      </NativeSelect>
     </div>
   );
 }

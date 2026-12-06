@@ -1,3 +1,4 @@
+import { NativeSelect } from '@/components/ui/native-select';
 import { InvoiceSignatureToggle } from '@/components/common/InvoiceSignatureToggle';
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -2078,7 +2079,7 @@ export const EditableOrderDetails = ({ order, onUpdate, hidePrice = false, hideD
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <Label className="text-xs text-muted-foreground mb-1 block">مبنای قیمت‌گذاری</Label>
-              <select
+              <NativeSelect
                 value={customBasis}
                 onChange={(e) => setCustomBasis(e.target.value as CustomBasis)}
                 className="w-full h-10 rounded-md border border-input bg-background px-3 text-sm"
@@ -2088,7 +2089,7 @@ export const EditableOrderDetails = ({ order, onUpdate, hidePrice = false, hideD
                     {o.label}{o.value !== 'fixed' && o.measure > 0 ? ` (${o.measure.toLocaleString('fa-IR', { maximumFractionDigits: 2 })} ${o.unit})` : ''}
                   </option>
                 ))}
-              </select>
+              </NativeSelect>
             </div>
 
             {customBasis !== 'fixed' && (

@@ -1,3 +1,4 @@
+import { NativeSelect } from '@/components/ui/native-select';
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ChevronDown, ChevronUp, Boxes, Plus, Trash2, User, Phone, Building2, Loader2, FolderPlus, Search, X, Filter, ShieldCheck } from 'lucide-react';
@@ -1133,7 +1134,7 @@ export function ModulesManagement() {
                 </div>
                 <div className="flex items-center gap-2">
                   <Filter className="h-4 w-4 text-muted-foreground flex-shrink-0" />
-                  <select
+                  <NativeSelect
                     value={availableTypeFilter}
                     onChange={(e) => setAvailableTypeFilter(e.target.value)}
                     className="h-10 px-3 rounded-md border border-input bg-background text-sm min-w-[150px]"
@@ -1144,7 +1145,7 @@ export function ModulesManagement() {
                     {moduleTypes.map(type => (
                       <option key={type.key} value={type.key}>{type.name}</option>
                     ))}
-                  </select>
+                  </NativeSelect>
                 </div>
               </div>
               <div className="space-y-2">
@@ -1243,7 +1244,7 @@ export function ModulesManagement() {
               <h4 className="font-medium text-sm text-muted-foreground">اختصاص ماژول به پرسنل</h4>
               <div className="flex flex-col sm:flex-row gap-3">
                 <div className="flex-1">
-                  <select
+                  <NativeSelect
                     value={selectedModule}
                     onChange={(e) => setSelectedModule(e.target.value)}
                     className="w-full h-10 px-3 rounded-md border border-input bg-background text-sm"
@@ -1256,7 +1257,7 @@ export function ModulesManagement() {
                         </option>
                       );
                     })}
-                  </select>
+                  </NativeSelect>
                 </div>
                 <div className="flex-1">
                   <Input

@@ -1,10 +1,12 @@
 import * as React from "react";
 import { type DialogProps } from "@radix-ui/react-dialog";
-import { Command as CommandPrimitive } from "cmdk";
+import { Command as CommandPrimitive, defaultFilter } from "cmdk";
 import { Search } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { persianDropdownText } from "@/lib/persianDropdownText";
+import { toEnglishDigits } from "@/lib/numberParsing";
 
 const Command = React.forwardRef<
   React.ElementRef<typeof CommandPrimitive>,
@@ -17,6 +19,8 @@ const Command = React.forwardRef<
       className,
     )}
     {...props}
+    dir="rtl"
+    filter={props.filter ?? ((value, search, keywords) => defaultFilter(toEnglishDigits(value), toEnglishDigits(search), keywords?.map(toEnglishDigits)))}
   />
 ));
 Command.displayName = CommandPrimitive.displayName;
@@ -101,7 +105,7 @@ CommandSeparator.displayName = CommandPrimitive.Separator.displayName;
 const CommandItem = React.forwardRef<
   React.ElementRef<typeof CommandPrimitive.Item>,
   React.ComponentPropsWithoutRef<typeof CommandPrimitive.Item>
->(({ className, ...props }, ref) => (
+>(({ className, children, ...props }, ref) => (
   <CommandPrimitive.Item
     ref={ref}
     className={cn(
@@ -109,7 +113,11 @@ const CommandItem = React.forwardRef<
       className,
     )}
     {...props}
-  />
+    dir="rtl"
+    style={{ ...props.style, unicodeBidi: 'isolate' }}
+  >
+    {persianDropdownText(children)}
+  </CommandPrimitive.Item>
 ));
 
 CommandItem.displayName = CommandPrimitive.Item.displayName;
