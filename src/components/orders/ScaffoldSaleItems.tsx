@@ -93,18 +93,22 @@ export function ScaffoldSaleItems({ subcategoryId, onChange }: { subcategoryId: 
         const up = price(r.k);
         const qty = Number(parseLocalizedNumber(r.qty || '0')) || 0;
         return (
-          <div key={r.k} className="flex items-center gap-2 rounded-md border p-2">
-            <div className="flex-1 min-w-0">
+          <div key={r.k} className="flex flex-wrap items-center justify-between gap-3 rounded-md border p-3">
+            <div className="flex-1 min-w-[160px]">
               <div className="text-sm font-medium">{item.l}</div>
-              <div className="text-xs text-muted-foreground">
-                هر عدد: {up > 0 ? `${fa(up)} تومان` : 'قیمت کارشناسی'}{up > 0 && qty > 0 && ` — جمع: ${fa(up * qty)}`}
+              <div className="text-xs text-muted-foreground mt-0.5">
+                هر عدد: {up > 0 ? `${fa(up)} تومان` : 'قیمت کارشناسی'}{up > 0 && qty > 0 && ` — جمع: ${fa(up * qty)} تومان`}
               </div>
             </div>
-            <Input className="w-24" inputMode="numeric" placeholder="تعداد" value={r.qty}
-              onChange={e => setRows(p => p.map(x => x.k === r.k ? { ...x, qty: e.target.value } : x))} />
-            <Button type="button" size="icon" variant="ghost" onClick={() => setRows(p => p.filter(x => x.k !== r.k))}>
-              <Trash2 className="h-4 w-4 text-destructive" />
-            </Button>
+            <div className="flex items-center gap-2 shrink-0">
+              <div className="w-24 shrink-0">
+                <Input compactFocus className="h-10 text-center" inputMode="numeric" placeholder="تعداد" value={r.qty}
+                  onChange={e => setRows(p => p.map(x => x.k === r.k ? { ...x, qty: e.target.value } : x))} />
+              </div>
+              <Button type="button" size="icon" variant="ghost" className="shrink-0" onClick={() => setRows(p => p.filter(x => x.k !== r.k))}>
+                <Trash2 className="h-4 w-4 text-destructive" />
+              </Button>
+            </div>
           </div>
         );
       })}
