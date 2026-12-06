@@ -47,3 +47,5 @@
 - [ ] Verify a real collaborator invite from the new tab — avoided sending a live invite/SMS.
 
 - [x] All shared Select, searchable Command, DropdownMenu and native selectors use RTL/Persian display digits; browser checks of real shared components confirm selection values stay unchanged and both Persian/English digit searches match. Full individual screens were not exercised.
+
+- [ ] Sales invoice: goods rows with saved quantities/unit prices, no rental dates; check real order 1000591 and price-hidden output.

@@ -9,6 +9,7 @@ import { parseOrderNotes } from '@/components/orders/OrderDetailsView';
 import { isScaffoldingNoMaterials } from '@/lib/scaffoldingSubtype';
 
 import { contractorSignatureHtml } from '@/lib/invoiceSignature';
+import { parseLocalizedNumber } from '@/lib/numberParsing';
 
 export function escapeHtml(value: unknown): string {
   if (value === null || value === undefined) return '';
@@ -503,6 +504,7 @@ export function buildOrderInvoiceHtml(
     const description = parsedNotes?.description || parsedNotes?.installationDescription || parsedNotes?.additional_notes || parsedNotes?.locationPurpose;
     const installDate = parsedNotes?.installationDateTime || parsedNotes?.installation_date || parsedNotes?.installDate || parsedNotes?.install_date;
     const isNoMaterialsScaffold = isScaffoldingNoMaterials({ subcategory_code: subcategoryCode, subcategoryName, notes: order.notes }, parsedNotes);
+    const isSale = /فروش\s*اجناس\s*داربست/.test(subcategoryName || '') || Boolean(parsedNotes?.scaffold_sale);
     const invoiceStartDate = isNoMaterialsScaffold ? installDate : order.rental_start_date;
     const invoiceEndDate = isNoMaterialsScaffold
       ? (order.execution_end_date || order.execution_stage_updated_at)
@@ -665,6 +667,35 @@ export function buildOrderInvoiceHtml(
     })();
 
 
+    // Sales use the saved quote, never today's catalog prices or rental columns.
+    const sale = parsedNotes?.scaffold_sale;
+    const saleNumber = (value: unknown) => Number(parseLocalizedNumber(String(value ?? '0'))) || 0;
+    const saleLines = Array.isArray(sale?.lines) ? sale.lines :
+      (Array.isArray(parsedNotes?.form_answers) ? parsedNotes.form_answers : [])
+        .filter((answer: any) => /^item_\d+$/.test(answer.key || ''))
+        .map((answer: any) => ({ label: answer.label, qty: answer.value }));
+    const saleCondition = sale?.condition === 'new' ? 'نو' : sale?.condition === 'used' ? 'دست دوم' :
+      parsedNotes?.form_answers?.find((answer: any) => answer.key === 'condition')?.value || '-';
+    const saleTable = (withoutPrices: boolean) => {
+      const rows = saleLines.filter((line: any) => saleNumber(line.qty) > 0);
+      const cells = rows.map((line: any, index: number) => `<tr>
+        <td>${(index + 1).toLocaleString('fa-IR')}</td>
+        <td style="text-align:right;"><span dir="rtl" style="unicode-bidi:isolate;">${escapeHtml(String(line.label || '-').replace(/[0-9]/g, (digit) => '۰۱۲۳۴۵۶۷۸۹'[Number(digit)]))}</span></td>
+        <td>${saleNumber(line.qty).toLocaleString('fa-IR')}</td>
+        ${withoutPrices ? '' : `<td>${line.unit_price != null ? saleNumber(line.unit_price).toLocaleString('fa-IR') : 'تعیین نشده'}</td>
+        <td>${line.amount != null ? saleNumber(line.amount).toLocaleString('fa-IR') : line.unit_price != null ? (saleNumber(line.qty) * saleNumber(line.unit_price)).toLocaleString('fa-IR') : 'تعیین نشده'}</td>`}
+      </tr>`).join('');
+      const shippingRow = sale?.shipping ? `<tr>
+        <td>${(rows.length + 1).toLocaleString('fa-IR')}</td><td style="text-align:right;">هزینه ارسال</td><td>—</td>
+        ${withoutPrices ? '' : `<td>—</td><td>${saleNumber(sale.shippingFee).toLocaleString('fa-IR')}</td>`}
+      </tr>` : '';
+      return `<table class="order-details-table sale-items-table">
+        <thead><tr><th>ردیف</th><th>نوع اجناس</th><th>تعداد</th>${withoutPrices ? '' : '<th>فی قیمت هر جنس (تومان)</th><th>مبلغ کل (تومان)</th>'}</tr></thead>
+        <tbody>${cells || `<tr><td colspan="${withoutPrices ? 3 : 5}">جزئیات اجناس ثبت نشده است</td></tr>`}${shippingRow}
+        ${withoutPrices ? '' : `<tr class="total-row"><td colspan="4" style="text-align:left; padding-left:15px;">جمع کل:</td><td>${grandTotal.toLocaleString('fa-IR')}</td></tr>`}
+        </tbody></table>`;
+    };
+
     return `
       <div class="invoice-container">
         <!-- Header -->
@@ -672,7 +703,7 @@ export function buildOrderInvoiceHtml(
           <div class="header-flank">
             <div class="side-logo"><img src="/ahrom-logo.png" alt="اهرم" /></div>
             <div class="header-center">
-              <div class="company-title">${escapeHtml(isNoMaterialsScaffold ? 'فاکتور اجرای داربست فلزی بدون اجناس اهرُم' : resolveInvoiceTitle(scaffoldingType, subcategoryName))}</div>
+              <div class="company-title">${escapeHtml(isSale ? 'فاکتور فروش اجناس داربست اهرُم' : isNoMaterialsScaffold ? 'فاکتور اجرای داربست فلزی بدون اجناس اهرُم' : resolveInvoiceTitle(scaffoldingType, subcategoryName))}</div>
               <div class="company-website">www.ahrom.ir</div>
               <div class="company-contacts">
                 دفتر: <span dir="ltr">025 3886 5040</span> &nbsp;|&nbsp; همراه محمدی: <span dir="ltr">0912 551 1494</span> &nbsp;|&nbsp; تلفن گویا: <span dir="ltr">900000319</span>
@@ -738,7 +769,7 @@ export function buildOrderInvoiceHtml(
           <tr>
             <td class="label-cell">استان/شهر:</td>
             <td class="value-cell">${escapeHtml(provinceName) || '-'}</td>
-            <td class="label-cell">آدرس محل نصب:</td>
+            <td class="label-cell">${isSale ? 'آدرس تحویل اجناس:' : 'آدرس محل نصب:'}</td>
             <td class="value-cell">${(() => {
               const a = (order.address || '').trim();
               const d = (order.detailed_address || '').trim();
@@ -754,15 +785,16 @@ export function buildOrderInvoiceHtml(
         <!-- Scaffolding Details Section -->
         <table class="main-info-table">
           <tr>
-            <td class="label-cell">${isCustomService ? 'نوع خدمات:' : 'نوع داربست:'}</td>
-            <td class="value-cell">${escapeHtml(scaffoldTypeName)}</td>
+            <td class="label-cell">${isSale || isCustomService ? 'نوع خدمات:' : 'نوع داربست:'}</td>
+            <td class="value-cell">${escapeHtml(isSale ? 'فروش اجناس داربست' : scaffoldTypeName)}</td>
 
-            <td class="label-cell">زیرنوع:</td>
-            <td class="value-cell">${subtypeName}</td>
+            <td class="label-cell">${isSale ? 'وضعیت اجناس:' : 'زیرنوع:'}</td>
+            <td class="value-cell">${escapeHtml(isSale ? saleCondition : subtypeName)}</td>
           </tr>
         </table>
 
-        <!-- Dates Section -->
+        <!-- Dates Section (rental only); sales retain attachments without a rental period. -->
+        ${isSale ? `<table class="main-info-table"><tr><td class="label-cell">پیوست:</td><td class="value-cell">${invoiceImages.length > 0 ? `دارد (${invoiceImages.length.toLocaleString('fa-IR')} تصویر)` : 'ندارد'}</td></tr></table>` : `
         <table class="main-info-table">
           <tr>
             <td class="label-cell" colspan="6" style="text-align:center; font-size:14px;">📅 تاریخ‌های مهم</td>
@@ -794,7 +826,9 @@ export function buildOrderInvoiceHtml(
           </tr>`}
         </table>
 
-        ${conditions ? `
+        `}
+
+        ${conditions && !isSale ? `
         <!-- Conditions Section -->
         <table class="main-info-table">
           <tr>
@@ -818,6 +852,7 @@ export function buildOrderInvoiceHtml(
 
         ${!hidePrice ? `
         <!-- Pricing Table -->
+        ${isSale ? saleTable(false) : `
         <table class="order-details-table">
           <thead>
             <tr>
@@ -1033,6 +1068,8 @@ export function buildOrderInvoiceHtml(
           </tbody>
         </table>
 
+        `}
+
         <!-- Payment Status Section -->
         <div class="repeat-summary" style="page-break-inside: avoid; break-inside: avoid;">
         <table class="main-info-table" style="margin-top: 8px;">
@@ -1081,6 +1118,7 @@ export function buildOrderInvoiceHtml(
         ` : ''}
         ` : `
         <!-- Pricing Table without prices -->
+        ${isSale ? saleTable(true) : `
         <table class="order-details-table">
           <thead>
             <tr>
@@ -1225,6 +1263,7 @@ export function buildOrderInvoiceHtml(
           </tbody>
 
         </table>
+        `}
         `}
 
         ${invoiceImages.length > 0 ? `
