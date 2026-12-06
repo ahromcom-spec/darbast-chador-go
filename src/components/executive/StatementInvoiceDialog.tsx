@@ -11,6 +11,7 @@ import { useToast } from '@/hooks/use-toast';
 import { calculateStatementTotals } from '@/lib/statementTotals';
 import { compactStatementDate, statementPrintLayout } from '@/lib/statementPrintLayout';
 import { openPrintWindow } from '@/lib/printWindow';
+import { usePaginatedInvoice } from '@/hooks/usePaginatedInvoice';
 import { orderStatementEmployer, statementEmployers } from '@/lib/statementEmployer';
 
 function escapeHtml(value: unknown): string {
@@ -274,7 +275,7 @@ export const StatementInvoiceDialog = (props: Props) => {
         </tbody>
       </table>
 
-      <table class="info-table summary-section">
+      <table class="info-table summary-section repeat-summary">
         <tr>
           <td class="label-cell" colspan="6" style="text-align:center; font-size:14px;">💰 خلاصه مالی</td>
         </tr>
@@ -333,10 +334,12 @@ export const StatementInvoiceDialog = (props: Props) => {
     </div>
   `;
 
+  const pagedHtml = usePaginatedInvoice(styles, html, open);
+
   const handlePrint = () => {
     const w = openPrintWindow(`<!DOCTYPE html><html dir="rtl" lang="fa"><head><meta charset="UTF-8"><title>صورتحساب شماره ${props.statementNumber}</title>
       <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;700;800&display=swap" rel="stylesheet">
-      ${styles}</head><body>${html}</body></html>`, () => setOpen(false));
+      ${styles}</head><body>${pagedHtml}</body></html>`, () => setOpen(false));
     if (!w) toast({ title: 'پنجره چاپ باز نشد', description: 'اجازه باز شدن پنجره چاپ را در مرورگر فعال کنید.', variant: 'destructive' });
   };
 
@@ -349,7 +352,7 @@ export const StatementInvoiceDialog = (props: Props) => {
 
   const buildPdf = async () => {
     if (pdfBlob) return pdfBlob;
-    const blob = await renderStatementPdfBlob(styles, html, false);
+    const blob = await renderStatementPdfBlob(styles, pagedHtml, false);
     setPdfBlob(blob);
     return blob;
   };
@@ -433,7 +436,7 @@ export const StatementInvoiceDialog = (props: Props) => {
           </DialogTitle>
         </DialogHeader>
         <div className="bg-white rounded-lg border" dir="rtl"
-          dangerouslySetInnerHTML={{ __html: `${styles}${html}` }}
+          dangerouslySetInnerHTML={{ __html: `${styles}${pagedHtml}` }}
           style={{ fontFamily: 'Vazirmatn, Tahoma, sans-serif', zoom }} />
       </DialogContent>
     </Dialog>

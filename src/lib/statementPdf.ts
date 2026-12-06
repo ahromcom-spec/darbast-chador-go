@@ -1,3 +1,4 @@
+import { paginateInvoiceHtml } from './invoicePagination';
 // Shared PDF rendering + share/download for statement (صورتحساب) dialogs.
 
 const waitForAssets = async (root: HTMLElement) => {
@@ -22,49 +23,34 @@ const waitForAssets = async (root: HTMLElement) => {
   await new Promise((r) => setTimeout(r, 250));
 };
 
-/** Render statement HTML into a PDF blob. multiPage splits long content over A4 pages. */
-export async function renderStatementPdfBlob(styles: string, html: string, multiPage = true): Promise<Blob> {
+/** Render invoice/statement HTML into a PDF: one A4 page per paginated page (header, summary, signatures and page counter repeated). */
+export async function renderStatementPdfBlob(styles: string, html: string, _multiPage = true): Promise<Blob> {
   const html2canvas = (await import('html2canvas')).default;
   const { jsPDF } = await import('jspdf');
+  const paged = html.includes('class="invoice-page"') ? html : await paginateInvoiceHtml(styles, html);
   const container = document.createElement('div');
-  container.innerHTML = `<style>${styles.replace(/<\/?style>/g, '')}</style>${html}`;
+  container.innerHTML = `<style>${styles.replace(/<\/?style>/g, '')}</style>${paged}`;
   Object.assign(container.style, {
-    position: 'fixed',
-    left: '-10000px',
-    top: '0',
-    width: '210mm',
-    background: 'white',
-    direction: 'rtl',
-    fontFamily: 'Vazirmatn, Tahoma, Arial, sans-serif',
+    position: 'fixed', left: '-10000px', top: '0', width: '210mm', background: 'white',
+    direction: 'rtl', fontFamily: 'Vazirmatn, Tahoma, Arial, sans-serif',
   });
   document.body.appendChild(container);
   try {
     await waitForAssets(container);
-    const target = (container.querySelector('.invoice-container') as HTMLElement) || container;
-    const canvas = await html2canvas(target, { scale: 2, useCORS: true, backgroundColor: '#ffffff' });
+    const targets = Array.from(container.querySelectorAll('.invoice-container')) as HTMLElement[];
     const pdf = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait' });
     const pageW = pdf.internal.pageSize.getWidth();
     const pageH = pdf.internal.pageSize.getHeight();
     const margin = 6;
     const availW = pageW - margin * 2;
     const availH = pageH - margin * 2;
-    const dataUrl = canvas.toDataURL('image/jpeg', 0.95);
-    const imgW = availW;
-    const imgH = (canvas.height * imgW) / canvas.width;
-    if (!multiPage || imgH <= availH) {
-      let drawW = imgW;
-      let drawH = imgH;
+    for (let i = 0; i < (targets.length || 1); i++) {
+      const canvas = await html2canvas(targets[i] || container, { scale: 2, useCORS: true, backgroundColor: '#ffffff' });
+      let drawW = availW;
+      let drawH = (canvas.height * drawW) / canvas.width;
       if (drawH > availH) { drawH = availH; drawW = (canvas.width * drawH) / canvas.height; }
-      pdf.addImage(dataUrl, 'JPEG', (pageW - drawW) / 2, margin, drawW, drawH);
-    } else {
-      let remaining = imgH;
-      let offset = 0;
-      while (remaining > 0) {
-        pdf.addImage(dataUrl, 'JPEG', margin, margin - offset, imgW, imgH);
-        remaining -= availH;
-        offset += availH;
-        if (remaining > 0) pdf.addPage();
-      }
+      if (i > 0) pdf.addPage();
+      pdf.addImage(canvas.toDataURL('image/jpeg', 0.95), 'JPEG', (pageW - drawW) / 2, margin, drawW, drawH);
     }
     return pdf.output('blob');
   } finally {

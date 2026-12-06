@@ -1034,7 +1034,7 @@ export function buildOrderInvoiceHtml(
         </table>
 
         <!-- Payment Status Section -->
-        <div style="page-break-inside: avoid; break-inside: avoid;">
+        <div class="repeat-summary" style="page-break-inside: avoid; break-inside: avoid;">
         <table class="main-info-table" style="margin-top: 8px;">
           <tr>
             <td class="label-cell">وضعیت پرداخت:</td>

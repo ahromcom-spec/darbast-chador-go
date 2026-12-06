@@ -9,6 +9,8 @@ import { formatPersianDate, formatPersianDateTime } from '@/lib/dateUtils';
 import { parseOrderNotes } from './OrderDetailsView';
 import { useToast } from '@/hooks/use-toast';
 import { openPrintWindow } from '@/lib/printWindow';
+import { usePaginatedInvoice } from '@/hooks/usePaginatedInvoice';
+import { renderStatementPdfBlob } from '@/lib/statementPdf';
 
 // Escape user-controlled values before they are interpolated into raw HTML
 // strings (which are later rendered via dangerouslySetInnerHTML / innerHTML /
@@ -311,6 +313,9 @@ export const ManagerOrderInvoice = ({ order, hidePrice = false, className }: Man
     payments,
   }, hidePrice);
 
+  const invoiceHtml = getInvoiceHTML();
+  const pagedInvoiceHtml = usePaginatedInvoice(getInvoiceStyles(), invoiceHtml, open && !isLoading);
+
   const handlePrint = () => {
     const printWindow = openPrintWindow(`
       <!DOCTYPE html>
@@ -322,7 +327,7 @@ export const ManagerOrderInvoice = ({ order, hidePrice = false, className }: Man
         ${getInvoiceStyles()}
       </head>
       <body>
-        ${getInvoiceHTML()}
+        ${pagedInvoiceHtml}
       </body>
       </html>
     `, () => setOpen(false));
@@ -330,61 +335,7 @@ export const ManagerOrderInvoice = ({ order, hidePrice = false, className }: Man
   };
 
   // Render the invoice HTML to a single A4 page PDF (scales to fit)
-  const renderInvoicePdfBlob = async (): Promise<Blob> => {
-    const html2canvas = (await import('html2canvas')).default;
-    const { jsPDF } = await import('jspdf');
-
-    // Off-screen container with fixed A4 width so layout matches print
-    const container = document.createElement('div');
-    container.innerHTML = `
-      <style>${getInvoiceStyles().replace(/<\/?style>/g, '')}</style>
-      ${getInvoiceHTML()}
-    `;
-    container.style.position = 'fixed';
-    container.style.left = '-10000px';
-    container.style.top = '0';
-    container.style.width = '210mm';
-    container.style.background = 'white';
-    container.style.direction = 'rtl';
-    container.style.fontFamily = 'Vazirmatn, Tahoma, Arial, sans-serif';
-    document.body.appendChild(container);
-
-    try {
-      // Wait for fonts/images
-      await new Promise((r) => setTimeout(r, 250));
-
-      const target = container.querySelector('.invoice-container') as HTMLElement || container;
-      const canvas = await html2canvas(target, {
-        scale: 2,
-        useCORS: true,
-        backgroundColor: '#ffffff',
-      });
-
-      const pdf = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait' });
-      const pageW = pdf.internal.pageSize.getWidth();   // 210
-      const pageH = pdf.internal.pageSize.getHeight();  // 297
-      const margin = 6; // mm
-      const availW = pageW - margin * 2;
-      const availH = pageH - margin * 2;
-
-      // Fit width to page; if height overflows, scale down to fit on a single A4 page
-      const imgRatio = canvas.width / canvas.height;
-      let drawW = availW;
-      let drawH = drawW / imgRatio;
-      if (drawH > availH) {
-        drawH = availH;
-        drawW = drawH * imgRatio;
-      }
-      const offsetX = (pageW - drawW) / 2;
-      const offsetY = margin; // anchor to top so content doesn't float in the middle
-
-      const imgData = canvas.toDataURL('image/jpeg', 0.95);
-      pdf.addImage(imgData, 'JPEG', offsetX, offsetY, drawW, drawH);
-      return pdf.output('blob');
-    } finally {
-      document.body.removeChild(container);
-    }
-  };
+  const renderInvoicePdfBlob = (): Promise<Blob> => renderStatementPdfBlob(getInvoiceStyles(), pagedInvoiceHtml);
 
   const handleDownloadPDF = async () => {
     setIsDownloading(true);
@@ -547,7 +498,7 @@ export const ManagerOrderInvoice = ({ order, hidePrice = false, className }: Man
               ref={printRef}
               className="bg-white rounded-lg border"
               dir="rtl"
-              dangerouslySetInnerHTML={{ __html: `${getInvoiceStyles()}${getInvoiceHTML()}` }}
+              dangerouslySetInnerHTML={{ __html: `${getInvoiceStyles()}${pagedInvoiceHtml}` }}
               style={{ fontFamily: 'Vazirmatn, Tahoma, sans-serif', width: '794px' }}
             />
           </div>
