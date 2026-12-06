@@ -2,53 +2,74 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { openPrintWindow } from '../src/lib/printWindow';
 
-function setup() {
-  const app = new EventTarget();
-  const popup = new EventTarget();
-  let closed = false;
-  let focused = 0;
-  let script = '';
-  Object.assign(popup, {
-    get closed() { return closed; },
-    close: () => { closed = true; },
-    document: {
-      write: () => {}, close: () => {},
-      createElement: () => ({ textContent: '' }),
-      head: { prepend: () => {} },
-      body: { appendChild: (element: { textContent: string }) => { script = element.textContent; } },
+test('opens an isolated noopener blob tab, resolves relative image URLs, and injects auto-print', async () => {
+  let openedUrl = '';
+  let openedTarget = '';
+  let openedFeatures = '';
+  let capturedBlob: Blob | null = null;
+
+  const origCreate = URL.createObjectURL;
+  const origRevoke = URL.revokeObjectURL;
+  URL.createObjectURL = (blob: Blob) => {
+    capturedBlob = blob;
+    return 'blob:http://localhost:8080/print-test';
+  };
+  URL.revokeObjectURL = () => {};
+
+  Object.defineProperty(globalThis, 'window', {
+    configurable: true,
+    value: {
+      location: { href: 'https://ahrom.ir/executive/all-orders' },
+      open: (url: string, target: string, features: string) => {
+        openedUrl = url;
+        openedTarget = target;
+        openedFeatures = features;
+        return null; // noopener always returns null
+      },
     },
   });
-  Object.assign(app, { open: () => popup, focus: () => { focused++; }, location: { href: 'http://localhost:8080/' } });
-  Object.defineProperty(globalThis, 'window', { configurable: true, value: app });
-  return { app, popup, closed: () => closed, focused: () => focused, script: () => script };
-}
 
-test('finishing or cancelling native print closes the popup and restores app focus once', () => {
-  const state = setup();
-  let started = 0;
-  openPrintWindow('<html><body>invoice</body></html>', () => { started++; });
-  state.popup.dispatchEvent(new Event('beforeprint'));
-  state.popup.dispatchEvent(new Event('afterprint'));
-  state.popup.dispatchEvent(new Event('afterprint'));
-  assert.equal(started, 1);
-  assert.equal(state.closed(), true);
-  assert.equal(state.focused(), 1);
+  try {
+    let started = 0;
+    const ok = openPrintWindow('<html><body><img src="/logo.png" />invoice</body></html>', () => { started++; });
+    assert.equal(ok, true);
+    assert.equal(started, 1);
+    assert.equal(openedUrl, 'blob:http://localhost:8080/print-test');
+    assert.equal(openedTarget, '_blank');
+    assert.equal(openedFeatures, 'noopener,noreferrer');
+    assert.ok(capturedBlob);
+    const text = await (capturedBlob as Blob).text();
+    assert.match(text, /src="https:\/\/ahrom\.ir\/logo\.png"/);
+    assert.match(text, /window\.print\(\)/);
+    assert.match(text, /afterprint/);
+  } finally {
+    URL.createObjectURL = origCreate;
+    URL.revokeObjectURL = origRevoke;
+  }
 });
 
-test('returning to the app cleans up when afterprint is missing, but not before print starts', () => {
-  const state = setup();
-  openPrintWindow('<html><body>invoice</body></html>');
-  state.app.dispatchEvent(new Event('focus'));
-  assert.equal(state.closed(), false);
-  state.popup.dispatchEvent(new Event('beforeprint'));
-  state.app.dispatchEvent(new Event('focus'));
-  assert.equal(state.closed(), true);
-  assert.equal(state.focused(), 1);
-});
+test('returns false and revokes blob URL when window.open throws', () => {
+  let revoked = '';
+  const origCreate = URL.createObjectURL;
+  const origRevoke = URL.revokeObjectURL;
+  URL.createObjectURL = () => 'blob:http://localhost:8080/fail-test';
+  URL.revokeObjectURL = (url: string) => { revoked = url; };
 
-test('a blocked popup does not release the invoice dialog', () => {
-  Object.defineProperty(globalThis, 'window', { configurable: true, value: { open: () => null } });
-  let started = false;
-  assert.equal(openPrintWindow('', () => { started = true; }), null);
-  assert.equal(started, false);
+  Object.defineProperty(globalThis, 'window', {
+    configurable: true,
+    value: {
+      location: { href: 'https://ahrom.ir/' },
+      open: () => { throw new Error('blocked'); },
+    },
+  });
+
+  try {
+    let started = false;
+    assert.equal(openPrintWindow('<html><body>test</body></html>', () => { started = true; }), false);
+    assert.equal(started, false);
+    assert.equal(revoked, 'blob:http://localhost:8080/fail-test');
+  } finally {
+    URL.createObjectURL = origCreate;
+    URL.revokeObjectURL = origRevoke;
+  }
 });
