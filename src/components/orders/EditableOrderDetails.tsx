@@ -43,6 +43,7 @@ import { InvoiceEmployerOverrideDialog } from './InvoiceEmployerOverrideDialog';
 import { applyFixedPriceToBreakdown } from '@/lib/priceBreakdown';
 import { OrderDiscountPanel } from './OrderDiscountPanel';
 import { isScaffoldingNoMaterials } from '@/lib/scaffoldingSubtype';
+import { calculateOrderTotal } from '@/lib/orderTotal';
 
 
 const scaffoldingTypeLabels: Record<string, string> = {
@@ -117,6 +118,8 @@ export const EditableOrderDetails = ({ order, onUpdate, hidePrice = false, hideD
 
   const [approvedRenewalCost, setApprovedRenewalCost] = useState(0);
   const [approvedRenewals, setApprovedRenewals] = useState<any[]>([]);
+  const [orderPartsBasePrice, setOrderPartsBasePrice] = useState<number | null>(null);
+  const hasOrderParts = orderPartsBasePrice !== null;
   const [orderApprovals, setOrderApprovals] = useState<Array<{ approver_role: string; approved_at: string | null; approver_user_id: string | null }>>([]);
   const [approvedCollectionDate, setApprovedCollectionDate] = useState<string | null>(null);
   const { toast } = useToast();
@@ -129,7 +132,8 @@ export const EditableOrderDetails = ({ order, onUpdate, hidePrice = false, hideD
   useEffect(() => {
     const fetchData = async () => {
       // Fetch repair costs, renewals, approvals, and collection date in parallel
-      const [repairRes, renewalsRes, approvalsRes, collectionRes] = await Promise.all([
+      setOrderPartsBasePrice(null);
+      const [repairRes, renewalsRes, approvalsRes, collectionRes, partsRes] = await Promise.all([
         supabase
           .from('repair_requests')
           .select('id, final_cost, estimated_cost, status, created_at, description')
@@ -153,7 +157,12 @@ export const EditableOrderDetails = ({ order, onUpdate, hidePrice = false, hideD
           .eq('status', 'approved')
           .order('created_at', { ascending: false })
           .limit(1)
-          .maybeSingle()
+          .maybeSingle(),
+        supabase
+          .from('order_parts')
+          .select('price')
+          .eq('order_id', order.id)
+          .neq('status', 'cancelled')
       ]);
 
       if (repairRes.data) {
@@ -178,6 +187,13 @@ export const EditableOrderDetails = ({ order, onUpdate, hidePrice = false, hideD
         setApprovedCollectionDate(null);
       }
 
+      if (partsRes.data && partsRes.data.length > 0) {
+        const partsTotal = partsRes.data.reduce((sum: number, part: any) => sum + (Number(part.price) || 0), 0);
+        setOrderPartsBasePrice(partsTotal);
+        setPaymentAmount(String(partsTotal));
+        setSavedPaymentAmount(String(partsTotal));
+      }
+
     };
     fetchData();
   }, [order.id]);
@@ -197,12 +213,19 @@ export const EditableOrderDetails = ({ order, onUpdate, hidePrice = false, hideD
 
   // Track if price has been modified since last save (for save button state)
   const [savedPaymentAmount, setSavedPaymentAmount] = useState(order.payment_amount?.toString() || '');
-  const isPriceChanged = paymentAmount !== savedPaymentAmount;
+  const isPriceChanged = !hasOrderParts && paymentAmount !== savedPaymentAmount;
+
+  useEffect(() => {
+    if (hasOrderParts) return;
+    const nextAmount = order.payment_amount?.toString() || '';
+    setPaymentAmount(nextAmount);
+    setSavedPaymentAmount(nextAmount);
+  }, [order.id, order.payment_amount, hasOrderParts]);
 
   // Unit price for expert pricing requests (price per square meter)
   const [unitPrice, setUnitPrice] = useState(parsedNotes?.unit_price?.toString() || '');
   const [savedUnitPrice, setSavedUnitPrice] = useState(parsedNotes?.unit_price?.toString() || '');
-  const isUnitPriceChanged = unitPrice !== savedUnitPrice;
+  const isUnitPriceChanged = !hasOrderParts && unitPrice !== savedUnitPrice;
 
   // ===== خدمات سفارشی: قیمت‌گذاری بر پایه تعداد / متراژ / حجم / وزن =====
   const isCustomService = Boolean(parsedNotes?.is_custom_service);
@@ -251,13 +274,13 @@ export const EditableOrderDetails = ({ order, onUpdate, hidePrice = false, hideD
 
   // محاسبه خودکار مبلغ کل از فی × مقدار پایه انتخاب‌شده
   useEffect(() => {
-    if (isCustomService && customComputedTotal > 0) {
+    if (!hasOrderParts && isCustomService && customComputedTotal > 0) {
       setPaymentAmount(customComputedTotal.toString());
     }
-  }, [isCustomService, customComputedTotal]);
+  }, [isCustomService, customComputedTotal, hasOrderParts]);
 
-  const isCustomPricingChanged =
-    customBasis !== savedCustomPricing.basis || customUnitPrice !== savedCustomPricing.unitPrice;
+  const isCustomPricingChanged = !hasOrderParts &&
+    (customBasis !== savedCustomPricing.basis || customUnitPrice !== savedCustomPricing.unitPrice);
 
   // Check if this is an expert pricing request
   const isExpertPricingRequest = !isSeparatedOrder && parsedNotes?.is_expert_pricing_request === true;
@@ -297,9 +320,14 @@ export const EditableOrderDetails = ({ order, onUpdate, hidePrice = false, hideD
   })();
 
   // Display totals including renewals/repairs (manager-facing)
-  const basePriceNumber = parseLocalizedNumber(paymentAmount);
+  const basePriceNumber = orderPartsBasePrice ?? parseLocalizedNumber(paymentAmount);
   const totalFromDb = Number(order.total_price ?? 0);
-  const totalFromParts = Number(basePriceNumber || 0) + Number(approvedRenewalCost || 0) + Number(approvedRepairCost || 0);
+  const totalFromParts = calculateOrderTotal({
+    basePrice: basePriceNumber,
+    approvedRenewals: approvedRenewalCost,
+    billableRepairs: approvedRepairCost,
+    discount: order.discount_amount,
+  });
   const displayTotalOrderAmount = order.total_price != null ? totalFromDb : totalFromParts;
   const displayAddOnsAmount = Math.max(0, displayTotalOrderAmount - Number(basePriceNumber || 0));
 
@@ -308,11 +336,11 @@ export const EditableOrderDetails = ({ order, onUpdate, hidePrice = false, hideD
 
   // Auto-calculate payment from unit price for non-rental expert pricing
   useEffect(() => {
-    if (isExpertPricingRequest && !isRentalExpertPricing && unitPrice && expertPricingTotalMeasure > 0) {
+    if (!hasOrderParts && isExpertPricingRequest && !isRentalExpertPricing && unitPrice && expertPricingTotalMeasure > 0) {
       const calculatedTotal = parseFloat(unitPrice) * expertPricingTotalMeasure;
       setPaymentAmount(Math.round(calculatedTotal).toString());
     }
-  }, [unitPrice, expertPricingTotalMeasure, isExpertPricingRequest, isRentalExpertPricing]);
+  }, [unitPrice, expertPricingTotalMeasure, isExpertPricingRequest, isRentalExpertPricing, hasOrderParts]);
 
   
   // Rental item pricing states
@@ -339,7 +367,7 @@ export const EditableOrderDetails = ({ order, onUpdate, hidePrice = false, hideD
 
   // Auto-calculate rental item totals when unit price changes
   useEffect(() => {
-    if (!isRentalExpertPricing) return;
+    if (!isRentalExpertPricing || hasOrderParts) return;
     
     // Item 1: if unit price entered, calculate total = unitPrice * qty
     if (rentalItem1UnitPrice && parseFloat(rentalItem1UnitPrice) > 0 && rentalItem1Qty > 0) {
@@ -352,18 +380,18 @@ export const EditableOrderDetails = ({ order, onUpdate, hidePrice = false, hideD
       const total2 = Math.round(parseFloat(rentalItem2UnitPrice) * rentalItem2Qty);
       setRentalItem2TotalPrice(total2.toString());
     }
-  }, [rentalItem1UnitPrice, rentalItem2UnitPrice, isRentalExpertPricing, rentalItem1Qty, rentalItem2Qty]);
+  }, [rentalItem1UnitPrice, rentalItem2UnitPrice, isRentalExpertPricing, rentalItem1Qty, rentalItem2Qty, hasOrderParts]);
 
   // Auto-calculate grand total for rental items
   useEffect(() => {
-    if (!isRentalExpertPricing) return;
+    if (!isRentalExpertPricing || hasOrderParts) return;
     const total1 = parseFloat(rentalItem1TotalPrice) || 0;
     const total2 = parseFloat(rentalItem2TotalPrice) || 0;
     const grandTotal = total1 + total2;
     if (grandTotal > 0) {
       setPaymentAmount(grandTotal.toString());
     }
-  }, [rentalItem1TotalPrice, rentalItem2TotalPrice, isRentalExpertPricing]);
+  }, [rentalItem1TotalPrice, rentalItem2TotalPrice, isRentalExpertPricing, hasOrderParts]);
 
   // ===== Multi-scaffold expert pricing support =====
   const expertScaffolds: any[] = (isExpertPricingRequest && parsedNotes?.is_multi_scaffold && Array.isArray(parsedNotes?.scaffolds))
@@ -399,14 +427,14 @@ export const EditableOrderDetails = ({ order, onUpdate, hidePrice = false, hideD
   });
   const [scaffoldPrices, setScaffoldPrices] = useState<string[]>(initialScaffoldPrices);
   const [savedScaffoldPrices, setSavedScaffoldPrices] = useState<string[]>(initialScaffoldPrices);
-  const isScaffoldPricesChanged = JSON.stringify(scaffoldPrices) !== JSON.stringify(savedScaffoldPrices);
+  const isScaffoldPricesChanged = !hasOrderParts && JSON.stringify(scaffoldPrices) !== JSON.stringify(savedScaffoldPrices);
 
   // Auto-sum to paymentAmount (also reflects removed items)
   useEffect(() => {
-    if (!hasExpertScaffolds) return;
+    if (!hasExpertScaffolds || hasOrderParts) return;
     const sum = scaffoldPrices.reduce((s, v) => s + (parseFloat(v) || 0), 0);
     setPaymentAmount(sum > 0 ? Math.round(sum).toString() : '');
-  }, [scaffoldPrices, hasExpertScaffolds]);
+  }, [scaffoldPrices, hasExpertScaffolds, hasOrderParts]);
 
   // ===== Full-edit support for expert scaffolds (label, description, dimensions) =====
   type DimRow = { length: string; width: string; height: string };
@@ -511,10 +539,10 @@ export const EditableOrderDetails = ({ order, onUpdate, hidePrice = false, hideD
 
   // Auto-sum multi-scaffold finalPrice → paymentAmount during edit
   useEffect(() => {
-    if (!hasMultiScaffolds || !isEditing) return;
+    if (!hasMultiScaffolds || !isEditing || hasOrderParts) return;
     const sum = multiScaffoldsEdit.reduce((s, it) => s + (parseFloat(it.finalPrice) || 0), 0);
     setPaymentAmount(sum > 0 ? Math.round(sum).toString() : '');
-  }, [multiScaffoldsEdit, hasMultiScaffolds, isEditing]);
+  }, [multiScaffoldsEdit, hasMultiScaffolds, isEditing, hasOrderParts]);
 
 
 
@@ -633,13 +661,11 @@ export const EditableOrderDetails = ({ order, onUpdate, hidePrice = false, hideD
         detailed_address: detailedAddress,
         customer_name: customerName,
         customer_phone: customerPhone,
-        payment_amount: paymentAmount ? parseFloat(paymentAmount) : null,
+        ...(hasOrderParts ? {} : { payment_amount: paymentAmount ? parseFloat(paymentAmount) : null }),
         notes: updatedNotes
       };
-      // وقتی مدیر قیمت نهایی را ثبت می‌کند، total_price نیز باید با همان مقدار همگام شود
-      if (paymentAmount && parseFloat(paymentAmount) > 0) {
-        updatePayload.total_price = parseFloat(paymentAmount);
-      }
+      // مبلغ کل را تریگر پایگاه‌داده از مبلغ پایه + تمدیدها + تعمیرها - تخفیف محاسبه می‌کند.
+      // اینجا total_price مستقیم نوشته نمی‌شود تا سهم هزینه‌های قبلی حذف نشود.
 
       const { error } = await supabase
         .from('projects_v3')
@@ -815,12 +841,14 @@ export const EditableOrderDetails = ({ order, onUpdate, hidePrice = false, hideD
 
           {/* Editable Price Input for Accounting */}
           <div className="border-t pt-4 mt-4">
-            <Label className="text-sm font-medium mb-2 block">ویرایش مبلغ سفارش</Label>
+            <Label className="text-sm font-medium mb-2 block">{hasOrderParts ? 'مجموع قسمت‌های سفارش' : 'ویرایش مبلغ سفارش'}</Label>
+            {hasOrderParts && <p className="text-xs text-muted-foreground mb-2">برای تغییر مبلغ پایه، مبلغ قسمت‌ها را در «قسمت‌های سفارش» ویرایش کنید.</p>}
             <div className="flex gap-2">
               <Input 
                 type="number"
                 value={paymentAmount} 
                 onChange={(e) => setPaymentAmount(e.target.value)}
+                disabled={hasOrderParts}
                 placeholder="مبلغ به تومان"
                 className="flex-1"
                 dir="ltr"
@@ -1281,6 +1309,7 @@ export const EditableOrderDetails = ({ order, onUpdate, hidePrice = false, hideD
                     placeholder="قیمت فی را وارد کنید"
                     className="text-lg font-bold"
                     dir="ltr"
+                    disabled={hasOrderParts}
                   />
                   {unitPrice && parseFloat(unitPrice) > 0 && expertPricingTotalMeasure > 0 && (
                     <p className="text-xs text-muted-foreground mt-2">
@@ -1288,7 +1317,7 @@ export const EditableOrderDetails = ({ order, onUpdate, hidePrice = false, hideD
                     </p>
                   )}
                 </div>
-                
+                {hasOrderParts && <p className="text-xs text-muted-foreground">مبلغ پایه از مجموع قسمت‌های سفارش خوانده می‌شود؛ برای تغییر آن، «قسمت‌های سفارش» را ویرایش کنید.</p>}
                 <div className="border-t pt-4">
                   <Label className="text-sm font-bold text-amber-800 dark:text-amber-200 mb-2 block">
                     قیمت کل (تومان)
@@ -1307,6 +1336,8 @@ export const EditableOrderDetails = ({ order, onUpdate, hidePrice = false, hideD
                       placeholder="مبلغ کل را به تومان وارد کنید"
                       className="flex-1 text-lg font-bold"
                       dir="ltr"
+                      disabled={hasOrderParts}
+                      title={hasOrderParts ? 'مبلغ پایه از مجموع قسمت‌های سفارش محاسبه می‌شود' : undefined}
                     />
                     <Button 
                       onClick={handleSave} 
@@ -2110,7 +2141,7 @@ export const EditableOrderDetails = ({ order, onUpdate, hidePrice = false, hideD
                 placeholder="مبلغ کل را وارد کنید"
                 className="flex-1 text-lg font-bold"
                 dir="ltr"
-                readOnly={customComputedTotal > 0}
+                readOnly={customComputedTotal > 0 || hasOrderParts}
               />
               <Button
                 onClick={handleSave}
@@ -2151,6 +2182,8 @@ export const EditableOrderDetails = ({ order, onUpdate, hidePrice = false, hideD
               type="number"
               value={paymentAmount} 
               onChange={(e) => setPaymentAmount(e.target.value)}
+              disabled={hasOrderParts}
+              title={hasOrderParts ? 'مبلغ پایه از مجموع قسمت‌های سفارش محاسبه می‌شود' : undefined}
               placeholder="مبلغ به تومان"
               className="mt-1"
             />

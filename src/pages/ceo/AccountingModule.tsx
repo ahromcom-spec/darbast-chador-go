@@ -32,6 +32,7 @@ import { useCEORole } from '@/hooks/useCEORole';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { format } from 'date-fns-jalali';
+import { orderStatementCost } from '@/lib/statementTotals';
 import { faIR } from 'date-fns-jalali/locale';
 import { ModuleLayout } from '@/components/layouts/ModuleLayout';
 import {
@@ -203,8 +204,8 @@ export default function AccountingModule() {
       let query = supabase
         .from('projects_v3')
         .select(`
-          id, customer_id, code, address, payment_amount, total_paid, 
-          created_at, status, is_archived, is_deep_archived,
+          id, customer_id, code, address, payment_amount, total_price, total_paid,
+          billing_only, discount_amount, created_at, status, is_archived, is_deep_archived,
           hierarchy_project_id,
           subcategory:subcategories(name, service_type:service_types_v3(name))
         `)
@@ -274,8 +275,8 @@ export default function AccountingModule() {
             const firstOrder = projectOrders[0];
             const subcategoryData = firstOrder?.subcategory as any;
             
-            // استفاده از payment_amount به جای total_price (مطابق صورتحساب مشتری)
-            const projectTotalPrice = projectOrders.reduce((sum, o) => sum + (o.payment_amount || 0), 0);
+            // همان مبلغ نهایی صورتحساب: مبلغ پایه + تمدیدها + تعمیرها - تخفیف
+            const projectTotalPrice = projectOrders.reduce((sum, o) => sum + orderStatementCost(o), 0);
             const projectTotalPaid = projectOrders.reduce((sum, o) => sum + (o.total_paid || 0), 0);
 
             projects.push({
@@ -290,9 +291,9 @@ export default function AccountingModule() {
               orders: projectOrders.map(o => ({
                 id: o.id,
                 code: o.code,
-                total_price: o.payment_amount || 0,
+                total_price: orderStatementCost(o),
                 total_paid: o.total_paid || 0,
-                remaining: Math.max(0, (o.payment_amount || 0) - (o.total_paid || 0)),
+                remaining: Math.max(0, orderStatementCost(o) - (o.total_paid || 0)),
                 status: o.status,
                 created_at: o.created_at,
                 is_archived: o.is_archived || false,
@@ -317,9 +318,8 @@ export default function AccountingModule() {
         // Sort addresses by remaining amount
         addresses.sort((a, b) => b.remaining - a.remaining);
 
-        // استفاده از payment_amount به جای total_price (مطابق صورتحساب مشتری)
         const totalPaid = customerOrders.reduce((sum, o) => sum + (o.total_paid || 0), 0);
-        const totalPrice = customerOrders.reduce((sum, o) => sum + (o.payment_amount || 0), 0);
+        const totalPrice = customerOrders.reduce((sum, o) => sum + orderStatementCost(o), 0);
         const lastOrder = customerOrders.sort((a, b) => 
           new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
         )[0];

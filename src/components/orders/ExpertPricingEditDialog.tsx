@@ -228,14 +228,12 @@ export const ExpertPricingEditDialog = ({
       if (existingPerItemPrice && existingPerItemPrice > 0 && newCount > 0) {
         const newPaymentAmount = Math.round(existingPerItemPrice * newCount);
         updateData.payment_amount = newPaymentAmount;
-        updateData.total_price = newPaymentAmount;
         updatedNotes.manager_set_price = newPaymentAmount;
         updatedNotes.pricing_updated_at = new Date().toISOString();
         updateData.notes = updatedNotes;
       } else if (existingUnitPrice && existingUnitPrice > 0 && totalArea > 0) {
         const newPaymentAmount = Math.round(existingUnitPrice * totalArea);
         updateData.payment_amount = newPaymentAmount;
-        updateData.total_price = newPaymentAmount;
         
         // Update notes with new calculated price
         updatedNotes.manager_set_price = newPaymentAmount;

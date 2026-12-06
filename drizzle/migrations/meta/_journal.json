@@ -197,6 +197,34 @@
       "when": 1796505928860,
       "tag": "0027_invoice_signature_flags",
       "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1796553630455,
+      "tag": "0028_preserve_renewals_when_base_price_changes",
+      "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1796553740784,
+      "tag": "0029_recompute_total_after_financial_input_changes",
+      "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1796553785252,
+      "tag": "0030_isolate_base_price_from_total_recalculation",
+      "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1796553836466,
+      "tag": "0031_base_price_change_updates_total_only",
+      "breakpoints": true
     }
   ]
 }

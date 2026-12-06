@@ -856,14 +856,13 @@ export default function ExecutiveOrders() {
             .eq('approver_role', 'executive_manager_scaffold_execution_with_materials');
         }
 
-        // کپی قیمت از notes.estimated_price به payment_amount و total_price اگر خالی هستند
+        // کپی قیمت پایه از notes؛ مبلغ کل با احتساب تمدیدها در پایگاه‌داده محاسبه می‌شود
         const notesObj = orderData?.notes && typeof orderData.notes === 'object'
           ? orderData.notes as any
           : parseOrderNotes(orderData?.notes as any);
         const estimatedPrice = notesObj?.estimated_price || notesObj?.total_price || notesObj?.manager_set_price;
         if (estimatedPrice && estimatedPrice > 0 && (!orderData?.payment_amount || orderData.payment_amount === 0)) {
           updateData.payment_amount = estimatedPrice;
-          updateData.total_price = estimatedPrice;
         }
       }
 
@@ -1678,7 +1677,7 @@ export default function ExecutiveOrders() {
                               setIsProcessing(true);
                               const { error } = await supabase
                                 .from('projects_v3')
-                                .update({ payment_amount: siteEstimatedPrice, total_price: siteEstimatedPrice })
+                                .update({ payment_amount: siteEstimatedPrice })
                                 .eq('id', order.id);
                               if (error) throw error;
                               toast({ title: '✓ قیمت ثبت شد', description: `مبلغ ${siteEstimatedPrice.toLocaleString('fa-IR')} تومان برای سفارش ${order.code} ثبت شد.` });
