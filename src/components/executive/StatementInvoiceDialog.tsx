@@ -1,4 +1,7 @@
 import { useEffect, useState } from 'react';
+import { supabase } from '@/integrations/supabase/client';
+
+interface StatementPaymentRow { id: string; order_id: string; amount: number; receipt_number: string | null; notes: string | null; payment_date: string | null; created_at: string; }
 import { contractorSignatureHtml } from '@/lib/invoiceSignature';
 import { fetchBillingCharges } from '@/lib/orderChargeBilling';
 import { describeRowPeriod, type RowPeriod } from '@/lib/statementRowPeriod';
@@ -103,6 +106,36 @@ export const StatementInvoiceDialog = (props: Props) => {
     return () => { cancelled = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, orderKey]);
+
+  const [payments, setPayments] = useState<StatementPaymentRow[]>([]);
+  useEffect(() => {
+    if (!open || props.orders.length === 0) return;
+    let cancelled = false;
+    supabase.from('order_payments')
+      .select('id, order_id, amount, receipt_number, notes, payment_date, created_at')
+      .in('order_id', props.orders.map(o => o.id))
+      .order('payment_date', { ascending: true })
+      .then(({ data }) => { if (!cancelled) setPayments((data || []) as StatementPaymentRow[]); });
+    return () => { cancelled = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, orderKey]);
+  const codeById: Record<string, string> = Object.fromEntries(props.orders.map(o => [o.id, String(o.code ?? '')]));
+  const paymentsHistoryHtml = payments.length === 0 ? '' : `
+      <table class="orders-table">
+        <thead>
+          <tr><th colspan="5" style="text-align:center; font-size:14px;">🧾 تاریخچه پرداخت‌ها (${fmt(payments.length)})</th></tr>
+          <tr><th>ردیف</th><th>تاریخ پرداخت</th><th>کد فاکتور</th><th>مبلغ (تومان)</th><th>توضیحات</th></tr>
+        </thead>
+        <tbody>
+          ${payments.map((p, i) => `<tr>
+            <td>${fmt(i + 1)}</td>
+            <td class="nowrap">${formatPersianDate(p.payment_date || p.created_at)}</td>
+            <td class="nowrap code-cell">${escapeHtml(codeById[p.order_id] || '-')}</td>
+            <td class="nowrap" style="color:#16a34a; font-weight:bold;">${fmt(Number(p.amount) || 0)}</td>
+            <td class="description-cell">${escapeHtml(p.notes || (p.receipt_number ? 'رسید ' + p.receipt_number : '-'))}</td>
+          </tr>`).join('')}
+        </tbody>
+      </table>`;
 
   const totals = calculateStatementTotals(props.orders);
   const employer = statementEmployers(props.orders, props.customerName, props.customerPhone);
@@ -225,7 +258,7 @@ export const StatementInvoiceDialog = (props: Props) => {
         <colgroup>
           <col style="width:3%"/><col style="width:8%"/><col style="width:6%"/>
           <col style="width:30%"/><col style="width:6%"/><col style="width:6%"/>
-          <col style="width:8%"/><col style="width:11%"/><col style="width:11%"/><col style="width:11%"/>
+          <col style="width:10%"/><col style="width:13%"/>
         </colgroup>
         <thead>
           <tr>
@@ -237,8 +270,6 @@ export const StatementInvoiceDialog = (props: Props) => {
             <th class="date-heading">تاریخ<br/>پایان</th>
             <th>وضعیت</th>
             <th class="amount-heading">مبلغ کل<small>(تومان)</small></th>
-            <th class="amount-heading">پرداختی<small>(تومان)</small></th>
-            <th class="amount-heading">مانده<small>(تومان)</small></th>
           </tr>
         </thead>
         <tbody>
@@ -252,28 +283,26 @@ export const StatementInvoiceDialog = (props: Props) => {
               <td>${compactStatementDate(periods[o.id]?.end)}</td>
               <td>${escapeHtml(statusLabels[o.status] || o.status)}</td>
               <td class="nowrap">${fmt(o.total)}</td>
-              <td class="nowrap">${fmt(o.paid)}</td>
-              <td class="nowrap">${fmt(o.remaining)}</td>
             </tr>
           `).join('')}
           <tr class="${discount > 0 ? 'sub-row' : 'total-row'}">
             <td colspan="7" style="text-align:left; padding-left:15px;">جمع کل صورتحساب:</td>
             <td class="nowrap">${fmt(totalAmount)}</td>
-            <td class="nowrap">${fmt(totalPaid)}</td>
-            <td class="nowrap">${fmt(Math.max(totalAmount - totalPaid, 0))}</td>
           </tr>
           ${discount > 0 ? `
           <tr class="discount-row">
-            <td colspan="9" style="text-align:left; padding-left:15px;">تخفیف صورتحساب${props.discountNote ? ` (${escapeHtml(props.discountNote)})` : ''}:</td>
+            <td colspan="7" style="text-align:left; padding-left:15px;">تخفیف صورتحساب${props.discountNote ? ` (${escapeHtml(props.discountNote)})` : ''}:</td>
             <td class="nowrap">− ${fmt(discount)}</td>
           </tr>
           <tr class="total-row">
-            <td colspan="9" style="text-align:left; padding-left:15px;">مانده قابل پرداخت پس از تخفیف:</td>
+            <td colspan="7" style="text-align:left; padding-left:15px;">مانده قابل پرداخت پس از تخفیف:</td>
             <td class="nowrap">${fmt(totalRemaining)}</td>
           </tr>` : ''}
-          ${totalPaid + discount > totalAmount ? `<tr class="discount-row"><td colspan="9">بستانکاری مشتری:</td><td class="nowrap">${fmt(totalPaid + discount - totalAmount)}</td></tr>` : ''}
+          ${totalPaid + discount > totalAmount ? `<tr class="discount-row"><td colspan="7">بستانکاری مشتری:</td><td class="nowrap">${fmt(totalPaid + discount - totalAmount)}</td></tr>` : ''}
         </tbody>
       </table>
+
+      ${paymentsHistoryHtml}
 
       <table class="info-table summary-section repeat-summary">
         <tr>

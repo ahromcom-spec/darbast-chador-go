@@ -794,7 +794,7 @@ export function buildOrderInvoiceHtml(
         </table>
 
         <!-- Dates Section (rental only); sales retain attachments without a rental period. -->
-        ${isSale ? `<table class="main-info-table"><tr><td class="label-cell">پیوست:</td><td class="value-cell">${invoiceImages.length > 0 ? `دارد (${invoiceImages.length.toLocaleString('fa-IR')} تصویر)` : 'ندارد'}</td></tr></table>` : `
+        ${isSale ? '' : `
         <table class="main-info-table">
           <tr>
             <td class="label-cell" colspan="6" style="text-align:center; font-size:14px;">📅 تاریخ‌های مهم</td>
@@ -805,24 +805,10 @@ export function buildOrderInvoiceHtml(
             <td class="label-cell" style="white-space:nowrap;">تاریخ نصب یا فک داربست فلزی:</td>
             <td class="value-cell" colspan="2" style="white-space:nowrap;">${order.execution_end_date || order.execution_stage_updated_at ? formatPersianDateTime(order.execution_end_date || order.execution_stage_updated_at || '') : '-'}</td>
           </tr>` : `<tr>
-            <td class="label-cell" style="white-space:nowrap;">تاریخ شروع کرایه:</td>
-            <td class="value-cell" style="white-space:nowrap;">${order.rental_start_date ? formatPersianDate(order.rental_start_date) : '-'}</td>
             <td class="label-cell" style="white-space:nowrap;">تاریخ درخواست جمع‌آوری:</td>
             <td class="value-cell" style="white-space:nowrap;">${collectionRequestDate ? formatPersianDateTime(collectionRequestDate) : '-'}</td>
             <td class="label-cell" style="white-space:nowrap;">تاریخ جمع‌آوری شده:</td>
-            <td class="value-cell" style="white-space:nowrap;">${collectionConfirmedDate ? formatPersianDate(collectionConfirmedDate) : '-'}</td>
-          </tr>
-          <tr>
-            <td class="label-cell">تاریخ پایان کرایه:</td>
-            <td class="value-cell">${invoiceEndDate ? formatPersianDate(invoiceEndDate) : '-'}</td>
-            <td class="label-cell">تاریخ جمع‌آوری ثبت‌شده:</td>
-            <td class="value-cell" colspan="3">${order.customer_completion_date ? formatPersianDate(order.customer_completion_date) : '-'}</td>
-          </tr>
-          <tr>
-            <td class="label-cell">مدت قرارداد:</td>
-            <td class="value-cell">${billingOnly && renewals.length ? renewals.length.toLocaleString('fa-IR') : conditions?.totalMonths || '۱'} ماه</td>
-            <td class="label-cell">پیوست:</td>
-            <td class="value-cell" colspan="3">${invoiceImages.length > 0 ? `دارد (${invoiceImages.length} تصویر)` : 'ندارد'}</td>
+            <td class="value-cell" colspan="3" style="white-space:nowrap;">${collectionConfirmedDate ? formatPersianDate(collectionConfirmedDate) : '-'}</td>
           </tr>`}
         </table>
 
