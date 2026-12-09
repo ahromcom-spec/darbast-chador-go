@@ -119,20 +119,34 @@ export const StatementInvoiceDialog = (props: Props) => {
     return () => { cancelled = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, orderKey]);
-  const codeById: Record<string, string> = Object.fromEntries(props.orders.map(o => [o.id, String(o.code ?? '')]));
-  const paymentsHistoryHtml = payments.length === 0 ? '' : `
+  // A statement-level payment is split per order (tagged [STMT-GRP:…]); show it as one row.
+  const groupedPayments = (() => {
+    const out: { date: string; amount: number; note: string }[] = [];
+    const byGroup = new Map<string, { date: string; amount: number; note: string }>();
+    for (const p of payments) {
+      const raw = p.notes || '';
+      const tag = raw.match(/\[STMT-GRP:([^\]]+)\]/)?.[1];
+      const note = (tag ? raw.split(' — ')[0] : raw).trim() || (p.receipt_number ? 'رسید ' + p.receipt_number : '-');
+      const date = p.payment_date || p.created_at;
+      if (tag && byGroup.has(tag)) { byGroup.get(tag)!.amount += Number(p.amount) || 0; continue; }
+      const row = { date, amount: Number(p.amount) || 0, note };
+      if (tag) byGroup.set(tag, row);
+      out.push(row);
+    }
+    return out;
+  })();
+  const paymentsHistoryHtml = groupedPayments.length === 0 ? '' : `
       <table class="orders-table">
         <thead>
-          <tr><th colspan="5" style="text-align:center; font-size:14px;">🧾 تاریخچه پرداخت‌ها (${fmt(payments.length)})</th></tr>
-          <tr><th>ردیف</th><th>تاریخ پرداخت</th><th>کد فاکتور</th><th>مبلغ (تومان)</th><th>توضیحات</th></tr>
+          <tr><th colspan="4" style="text-align:center; font-size:14px;">🧾 تاریخچه پرداخت‌ها (${fmt(groupedPayments.length)})</th></tr>
+          <tr><th>ردیف</th><th>تاریخ پرداخت</th><th>مبلغ (تومان)</th><th>توضیحات</th></tr>
         </thead>
         <tbody>
-          ${payments.map((p, i) => `<tr>
+          ${groupedPayments.map((p, i) => `<tr>
             <td>${fmt(i + 1)}</td>
-            <td class="nowrap">${formatPersianDate(p.payment_date || p.created_at)}</td>
-            <td class="nowrap code-cell">${escapeHtml(codeById[p.order_id] || '-')}</td>
-            <td class="nowrap" style="color:#16a34a; font-weight:bold;">${fmt(Number(p.amount) || 0)}</td>
-            <td class="description-cell">${escapeHtml(p.notes || (p.receipt_number ? 'رسید ' + p.receipt_number : '-'))}</td>
+            <td class="nowrap">${formatPersianDate(p.date)}</td>
+            <td class="nowrap" style="color:#16a34a; font-weight:bold;">${fmt(p.amount)}</td>
+            <td class="description-cell">${escapeHtml(p.note)}</td>
           </tr>`).join('')}
         </tbody>
       </table>`;
