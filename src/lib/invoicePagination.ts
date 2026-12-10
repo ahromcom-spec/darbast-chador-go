@@ -1,5 +1,6 @@
-// Splits invoice/statement HTML into A4 pages that each repeat the header,
-// the financial summary (.repeat-summary) and the signatures, with a page counter.
+// Splits invoice/statement HTML into A4 pages that each repeat the header and the
+// signatures with a page counter, while the financial summary (.repeat-summary)
+// is kept for the last page only.
 
 export type PlanBlock = { height: number; rows?: number[]; headHeight?: number };
 export type PlanPiece = { block: number; rows?: [number, number] };
@@ -37,6 +38,18 @@ export function planInvoicePages(blocks: PlanBlock[], avail: number): PlanPiece[
   });
   newPage();
   return pages.length ? pages : [[]];
+}
+
+/** Height one piece of a page occupies (a row slice costs its shell + those rows). */
+export function planPieceHeight(block: PlanBlock, rows?: [number, number]): number {
+  if (!rows || !block.rows) return block.height;
+  const shell = block.height - block.rows.reduce((s, r) => s + r, 0);
+  return shell + block.rows.slice(rows[0], rows[1]).reduce((s, r) => s + r, 0);
+}
+
+/** Height the pieces of one planned page occupy. */
+export function planPageHeight(pieces: PlanPiece[], blocks: PlanBlock[]): number {
+  return pieces.reduce((s, p) => s + planPieceHeight(blocks[p.block], p.rows), 0);
 }
 
 export const INVOICE_PAGE_CSS = `<style>
@@ -82,7 +95,10 @@ export async function paginateInvoiceHtml(styles: string, html: string): Promise
     const body = kids.filter((el) => el !== header && el !== summary && el !== sigs);
     const cs = getComputedStyle(container);
     const chrome = ['paddingTop', 'paddingBottom', 'borderTopWidth', 'borderBottomWidth'].reduce((s, k) => s + parseFloat((cs as any)[k] || '0'), 0);
-    const fixed = outerHeight(header) + outerHeight(summary) + outerHeight(sigs) + chrome + 26;
+    // The financial summary is printed on the last page only, so its height is
+    // held back there instead of being reserved on every page.
+    const summaryHeight = outerHeight(summary);
+    const fixed = outerHeight(header) + outerHeight(sigs) + chrome + 26;
     const avail = (PAGE_CONTENT_HEIGHT - fixed) * 0.96;
     if (avail < 150) return html;
 
@@ -94,7 +110,10 @@ export async function paginateInvoiceHtml(styles: string, html: string): Promise
       }
       return { height };
     });
-    const plan = planInvoicePages(blocks, avail);
+    let plan = planInvoicePages(blocks, avail);
+    if (summaryHeight > 0 && planPageHeight(plan[plan.length - 1], blocks) + summaryHeight > avail) {
+      plan = planInvoicePages(blocks, Math.max(150, avail - summaryHeight));
+    }
 
     const pieceHtml = (p: PlanPiece) => {
       const el = body[p.block];
@@ -112,7 +131,8 @@ export async function paginateInvoiceHtml(styles: string, html: string): Promise
     const fa = (n: number) => n.toLocaleString('fa-IR');
     const pages = plan.map((pieces, i) => {
       const shell = container.cloneNode(false) as HTMLElement;
-      shell.innerHTML = `${header?.outerHTML ?? ''}${pieces.map(pieceHtml).join('')}${summary?.outerHTML ?? ''}${sigs?.outerHTML ?? ''}<div class="invoice-page-number">صفحه ${fa(i + 1)} از ${fa(total)}</div>`;
+      const tail = i === total - 1 ? (summary?.outerHTML ?? '') : '';
+      shell.innerHTML = `${header?.outerHTML ?? ''}${pieces.map(pieceHtml).join('')}${tail}${sigs?.outerHTML ?? ''}<div class="invoice-page-number">صفحه ${fa(i + 1)} از ${fa(total)}</div>`;
       return `<div class="invoice-page">${shell.outerHTML}</div>`;
     });
     return `${INVOICE_PAGE_CSS}${pages.join('')}`;

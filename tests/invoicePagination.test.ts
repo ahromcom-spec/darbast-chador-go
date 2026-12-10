@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { planInvoicePages } from '../src/lib/invoicePagination';
+import { planInvoicePages, planPageHeight, planPieceHeight } from '../src/lib/invoicePagination';
 
 describe('planInvoicePages', () => {
   test('short content stays on one page', () => {
@@ -15,5 +15,24 @@ describe('planInvoicePages', () => {
   });
   test('non-splittable block that does not fit moves to next page', () => {
     expect(planInvoicePages([{ height: 400 }, { height: 300 }], 500)).toEqual([[{ block: 0 }], [{ block: 1 }]]);
+  });
+});
+
+describe('financial summary room on the last page', () => {
+  test('a row slice costs its shell plus only its own rows', () => {
+    const table = { height: 20 + 10 * 100, rows: Array(10).fill(100), headHeight: 20 };
+    expect(planPieceHeight(table, [3, 7])).toBe(420);
+    expect(planPieceHeight(table)).toBe(1020);
+  });
+
+  test('the last page is re-planned when the summary would not fit', () => {
+    const blocks = [{ height: 400 }, { height: 90 }];
+    const summaryHeight = 120;
+    const avail = 500;
+    const first = planInvoicePages(blocks, avail);
+    expect(planPageHeight(first[first.length - 1], blocks)).toBe(490);
+    const replanned = planInvoicePages(blocks, Math.max(150, avail - summaryHeight));
+    expect(replanned.length).toBe(2);
+    expect(planPageHeight(replanned[replanned.length - 1], blocks) + summaryHeight).toBeLessThanOrEqual(avail);
   });
 });

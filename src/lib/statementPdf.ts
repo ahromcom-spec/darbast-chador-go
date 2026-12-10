@@ -23,7 +23,7 @@ const waitForAssets = async (root: HTMLElement) => {
   await new Promise((r) => setTimeout(r, 250));
 };
 
-/** Render invoice/statement HTML into a PDF: one A4 page per paginated page (header, summary, signatures and page counter repeated). */
+/** Render invoice/statement HTML into a PDF: one A4 page per paginated page (header, signatures and page counter repeated, financial summary on the last page). */
 export async function renderStatementPdfBlob(styles: string, html: string, _multiPage = true): Promise<Blob> {
   const html2canvas = (await import('html2canvas')).default;
   const { jsPDF } = await import('jspdf');
