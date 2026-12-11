@@ -49,3 +49,5 @@
 - [x] All shared Select, searchable Command, DropdownMenu and native selectors use RTL/Persian display digits; browser checks of real shared components confirm selection values stay unchanged and both Persian/English digit searches match. Full individual screens were not exercised.
 
 - [x] Sales invoice: saved goods/quantity/unit-price rows without rental dates, dedicated title; shared renderer checked in browser using order 1000591 line data, price-hidden sales and rental regression pass; 2 price-data tests pass. Real order dialog was inaccessible to the current account; print/PDF buttons not separately exercised.
+
+- [x] Show financial summaries only on the final page of shared invoice/statement output; five pagination tests pass, browser renderer checks show summary only on page 3 of 3 and page 4 of 4. Native printing and real statement management dialog unavailable to current account.
