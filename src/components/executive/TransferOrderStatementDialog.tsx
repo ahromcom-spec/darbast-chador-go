@@ -55,11 +55,20 @@ export function TransferOrderStatementDialog({
       let destId = targetId;
 
       if (targetId === NEW_VALUE) {
+        // Hidden statements (e.g. empty ones) still own their numbers, so read the real max.
+        const { data: last } = await supabase
+          .from('customer_statements' as any)
+          .select('statement_number')
+          .eq('customer_id', customerId)
+          .order('statement_number', { ascending: false })
+          .limit(1)
+          .maybeSingle();
+        const dbNext = Math.max(nextNumber, ((last as any)?.statement_number ?? 0) + 1);
         const { data: created, error: cErr } = await supabase
           .from('customer_statements' as any)
           .insert({
             customer_id: customerId,
-            statement_number: nextNumber,
+            statement_number: dbNext,
             status: 'open',
           })
           .select('id')
