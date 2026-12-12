@@ -12,6 +12,7 @@ import { toast } from 'sonner';
 import { ActivityBadge } from '@/components/activity/ActivityBadge';
 import { useModuleActivityCounts } from '@/hooks/useModuleActivity';
 import { resolveActivityKind } from '@/lib/moduleActivity';
+import { openModuleBrowserTab } from '@/lib/moduleBrowserTab';
 
 const SHORTCUT_COLORS = [
   { name: 'پیش‌فرض', value: null, bg: 'bg-secondary', text: 'text-secondary-foreground', icon: 'text-primary', border: 'border-border' },
@@ -123,7 +124,9 @@ export function ModuleShortcuts() {
 
   const handleOpenInNewTab = (shortcut: typeof shortcuts[0]) => {
     const path = buildModuleUrl(shortcut);
-    if (path) window.open(path, '_blank', 'noopener,noreferrer');
+    if (path && !openModuleBrowserTab(path)) {
+      toast.error('تب جدید باز نشد؛ اجازهٔ باز شدن پنجره‌ها را در مرورگر فعال کنید.');
+    }
     setContextMenu(null);
   };
 
@@ -419,7 +422,9 @@ export function ModuleShortcuts() {
               variant="default"
               onClick={() => {
                 if (installDialog) {
-                  window.open(installDialog.url, '_blank', 'noopener,noreferrer');
+                  if (!openModuleBrowserTab(installDialog.url)) {
+                    toast.error('تب جدید باز نشد؛ اجازهٔ باز شدن پنجره‌ها را در مرورگر فعال کنید.');
+                  }
                 }
               }}
             >

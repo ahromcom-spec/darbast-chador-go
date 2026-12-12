@@ -1,4 +1,6 @@
 # Roadmap
+- [x] Open the module context-menu action in an auxiliary browser tab, detach the opener before same-origin navigation and retain moduleKey; two tests and the real home component with a read-only shortcut fixture verify independent tabs, unchanged original page, blocked-popup feedback and ordinary clicks.
+- [ ] Verify module opening on the user's Windows Chrome with Ahrom installed — the sandbox browser has no installed Ahrom PWA.
 - [x] Fix only the four selected security findings: trigger setup denied to clients, profile-photo reads owner/manager scoped, messenger-settings and template reads manager scoped. Signed-in ordinary-account regression passes; service execution retained; all four absent from rescan and marked fixed. Other findings and stored data unchanged.
 - [x] Prevent daily-report media from being displayed or synchronized to another row/order; four tests pass for new rows, saved rows, legacy media and aggregation, including empty row IDs that previously synchronized the entire report.
 - [ ] Verify a live daily-report video upload across multiple rows — requesting account sees a read-only empty report and cannot read the report owner's existing media; no live data changed.

@@ -1,4 +1,5 @@
 # Architecture Decisions
+- Open module-menu browser tabs through `openModuleBrowserTab`: create an auxiliary blank tab, detach its opener, then navigate same-origin only, avoiding installed-PWA capture while preserving module identity.
 - Scope daily-report media reads and order synchronization through `dailyReportMediaScope`: report + row index, legacy row-ID fallback only without an index, source row IDs in aggregation; never sync a whole report when an unsaved row has no ID.
 - Aggregate executive marker waiting categories through `executionMarkerStatuses`; collapsed location groups use all their orders, while expanded markers use only their own orders so mixed statuses remain visible.
 - Resolve statement employer display from each order's invoice override through `statementEmployer`; retain multiple employers explicitly and never change customer ownership or financial allocation for a display override.
