@@ -37,3 +37,4 @@
 - Localize dropdown display text through `persianDropdownText` in shared Select, Command, DropdownMenu and NativeSelect; force RTL roots/content and retain option values/IDs unchanged so formatting never changes pricing or selections. Use NativeSelect instead of raw select elements.
 
 - Render scaffolding sales through the sales branch of `buildOrderInvoiceHtml`, using saved `scaffold_sale` line prices (legacy form answers only for quantities); keep financial totals and rental templates unchanged so preview and archive use the same layout.
+- Non-satellite map bases come only from Neshan via `createNeshanTileLayer` (react-leaflet: `NeshanBaseLayer`); Leaflet keeps markers/popups.

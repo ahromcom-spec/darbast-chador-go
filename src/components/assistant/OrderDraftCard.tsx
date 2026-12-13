@@ -1,6 +1,7 @@
 import { NativeSelect } from '@/components/ui/native-select';
 import { useEffect, useMemo, useState } from 'react';
-import { MapContainer, Marker, TileLayer, useMapEvents } from 'react-leaflet';
+import { MapContainer, Marker, useMapEvents } from 'react-leaflet';
+import { NeshanBaseLayer } from '@/components/maps/NeshanBaseLayer';
 import L from 'leaflet';
 import { CheckCircle2, Film, Loader2, MapPin, MousePointer2, Plus, Upload, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
@@ -366,7 +367,7 @@ export const OrderDraftCard = ({ draft }: Props) => {
           <div className="px-3 py-2 text-xs text-muted-foreground">روی نقشه دقیقاً محل پروژه را لمس کنید.</div>
           <div className="h-72 w-full">
             <MapContainer center={lat && lng ? [lat, lng] : qomCenter} zoom={lat && lng ? 16 : 13} style={{ height: '100%', width: '100%' }} className="z-0">
-              <TileLayer attribution={NESHAN_ATTRIBUTION} url={getNeshanTileUrl('standard-day')} />
+              <NeshanBaseLayer />
               <ClickableMap onPick={(pickedLat, pickedLng) => { setLat(pickedLat); setLng(pickedLng); toast.success('لوکیشن ثبت شد ✅'); }} />
               {lat && lng && <Marker position={[lat, lng]} icon={pinIcon} />}
             </MapContainer>

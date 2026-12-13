@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { MapContainer, TileLayer, Marker, useMapEvents, useMap } from 'react-leaflet';
+import { MapContainer, Marker, useMapEvents, useMap } from 'react-leaflet';
+import { NeshanBaseLayer } from '@/components/maps/NeshanBaseLayer';
 import 'leaflet/dist/leaflet.css';
 import L from 'leaflet';
 import { Button } from '@/components/ui/button';
@@ -94,19 +95,7 @@ export default function LeafletFallbackMap({
           preferCanvas={true}
         >
           <MapInitializer />
-          {mapStyle === 'satellite' ? (
-            <TileLayer
-              attribution={NESHAN_ATTRIBUTION}
-              url={getNeshanTileUrl('satellite')}
-              maxZoom={22}
-            />
-          ) : (
-            <TileLayer
-              attribution={NESHAN_ATTRIBUTION}
-              url={getNeshanTileUrl('standard-day')}
-              maxZoom={22}
-            />
-          )}
+          <NeshanBaseLayer mapType={mapStyle === 'satellite' ? 'satellite' : 'standard-day'} />
           <ClickHandler onPick={handleLocationPick} />
           {position && <Marker position={position} icon={customIcon} />}
         </MapContainer>

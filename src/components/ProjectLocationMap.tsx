@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { MapContainer, TileLayer, Marker, Popup } from 'react-leaflet';
+import { MapContainer, Marker, Popup } from 'react-leaflet';
+import { NeshanBaseLayer } from '@/components/maps/NeshanBaseLayer';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { MapPin, List } from 'lucide-react';
@@ -95,12 +96,7 @@ const ProjectLocationMap: React.FC<ProjectLocationMapProps> = ({
               style={{ height: '100%', width: '100%' }}
               className="z-0"
             >
-              <TileLayer
-                attribution='&copy; <a href="https://www.mapbox.com/about/maps/" target="_blank" rel="noopener">Mapbox</a> &copy; OpenStreetMap'
-                url={`https://api.mapbox.com/styles/v1/mapbox/streets-v12/tiles/{z}/{x}/{y}?access_token=${(import.meta as any).env?.VITE_MAPBOX_PUBLIC_TOKEN || ''}`}
-                tileSize={512}
-                zoomOffset={-1}
-              />
+              <NeshanBaseLayer />
               <Marker position={defaultPosition}>
                 <Popup>تهران، ایران</Popup>
               </Marker>

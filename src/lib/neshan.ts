@@ -12,6 +12,7 @@
  */
 
 import L from 'leaflet';
+import { NeshanVectorLayer } from './neshanVectorLayer';
 import { supabase } from '@/integrations/supabase/client';
 
 // =====================
@@ -46,7 +47,8 @@ export async function getMapboxToken(): Promise<string | null> {
 // Neshan web API key — used for raster tiles with full Persian labels.
 export const NESHAN_API_KEY: string =
   (import.meta as any).env?.VITE_NESHAN_API_KEY ||
-  'web.8216e942ff494cd1b5dff1f8c86675d7';
+  // Neshan web map key: public by design, restricted to the site's domains in the Neshan panel.
+  'web.b430d116ad664a43bad4e5ad2efc730f';
 
 // =====================
 // Tile Layer (Mapbox raster)
@@ -265,12 +267,11 @@ export function createNeshanTileLayer(
     return sat;
   }
 
-  return L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-    attribution: OSM_ATTRIBUTION,
-    maxZoom: 22,
-    maxNativeZoom: 19,
-    ...options,
-  });
+  // Every non-satellite map uses the Neshan (نشان) vector base map.
+  const style = mapType === 'standard-night' ? 'dark' : 'light';
+  return new (NeshanVectorLayer as any)(NESHAN_API_KEY, style, {
+    pane: options?.pane,
+  }) as L.TileLayer;
 }
 
 
