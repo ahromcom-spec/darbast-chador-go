@@ -239,12 +239,12 @@ export function createNeshanTileLayer(
     // روی تصاویر ماهواره‌ای — از CartoDB labels-only که در داخل ایران
     // اسامی را به فارسی نمایش می‌دهد و تمام جزئیات خیابانی را پوشش می‌دهد.
     const cartoLabels = L.tileLayer(
-      'https://{s}.basemaps.cartocdn.com/rastertiles/voyager_only_labels/{z}/{x}/{y}{r}.png',
+      // Esri transparent place/boundary labels (keyless). CARTO now needs a key and shows "API KEY REQUIRED".
+      'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',
       {
         attribution: '',
-        subdomains: 'abcd',
         maxZoom: 22,
-        maxNativeZoom: 20,
+        maxNativeZoom: 19,
         pane: 'overlayPane',
       },
     );
