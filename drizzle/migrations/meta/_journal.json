@@ -225,6 +225,13 @@
       "when": 1796553836466,
       "tag": "0031_base_price_change_updates_total_only",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1797187082259,
+      "tag": "0032_security_hardening_policies_functions",
+      "breakpoints": true
     }
   ]
 }
