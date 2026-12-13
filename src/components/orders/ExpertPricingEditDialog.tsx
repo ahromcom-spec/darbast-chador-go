@@ -306,15 +306,18 @@ export const ExpertPricingEditDialog = ({
       // If unit_price exists and total_area changed, recalculate payment_amount
       const existingUnitPrice = parsedNotes?.unit_price;
       const existingPerItemPrice = parsedNotes?.per_item_price;
-      const newCount = unitCount ? parseInt(unitCount) || 0 : 0;
+      const newCount = multiOrderMode
+        ? scaffoldGroups.reduce((sum, g) => sum + (parseLocalizedNumber(g.unitCount) || 0), 0)
+        : (unitCount ? parseInt(unitCount) || 0 : 0);
+      const effectiveArea = multiOrderMode ? (Number(updatedNotes.total_area) || 0) : totalArea;
       if (existingPerItemPrice && existingPerItemPrice > 0 && newCount > 0) {
         const newPaymentAmount = Math.round(existingPerItemPrice * newCount);
         updateData.payment_amount = newPaymentAmount;
         updatedNotes.manager_set_price = newPaymentAmount;
         updatedNotes.pricing_updated_at = new Date().toISOString();
         updateData.notes = updatedNotes;
-      } else if (existingUnitPrice && existingUnitPrice > 0 && totalArea > 0) {
-        const newPaymentAmount = Math.round(existingUnitPrice * totalArea);
+      } else if (existingUnitPrice && existingUnitPrice > 0 && effectiveArea > 0) {
+        const newPaymentAmount = Math.round(existingUnitPrice * effectiveArea);
         updateData.payment_amount = newPaymentAmount;
         
         // Update notes with new calculated price

@@ -52,7 +52,9 @@ export function ExpertPricingDialog({ open, onOpenChange, order, onSuccess }: Ex
   const parsedNotes = parseOrderNotes(order.notes);
   const dimensions = parsedNotes?.dimensions || [];
   const description = parsedNotes?.description || '';
-  const storedUnitCount = Number(parsedNotes?.unit_count) || 0;
+  const storedUnitCount = Number(parsedNotes?.unit_count) || (parsedNotes?.is_multi_scaffold && Array.isArray(parsedNotes?.scaffolds)
+    ? parsedNotes.scaffolds.reduce((sum: number, s: any) => sum + (Number(s?.unit_count) || 0), 0)
+    : 0);
   const unitCount = parseInt(unitCountInput) || storedUnitCount || 0;
 
   // محاسبه حجم کل (طول × عرض × ارتفاع)

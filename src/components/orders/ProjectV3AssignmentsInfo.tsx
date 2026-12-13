@@ -8,7 +8,8 @@ interface AssignmentRow {
   status: 'pending' | 'accepted' | 'rejected' | 'cancelled' | string;
   assignment_type?: string | null;
   assigned_at: string;
-  responded_at?: string | null;
+  accepted_at?: string | null;
+  rejected_at?: string | null;
   contractor?: { id: string; company_name: string; phone_number: string | null } | null;
 }
 
@@ -31,7 +32,7 @@ export default function ProjectV3AssignmentsInfo({ projectId }: { projectId: str
     (async () => {
       const { data } = await supabase
         .from('project_v3_assignments')
-        .select('id,status,assignment_type,assigned_at,responded_at,contractor:contractors(id,company_name,phone_number)')
+        .select('id,status,assignment_type,assigned_at,accepted_at,rejected_at,contractor:contractors(id,company_name,phone_number)')
         .eq('project_id', projectId)
         .order('assigned_at', { ascending: false });
       if (mounted) setRows((data as any) || []);
